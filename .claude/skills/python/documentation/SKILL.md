@@ -1,9 +1,9 @@
 ---
 name: python-documentation
-description: Documents boardfarm Python code — Google-style docstrings (functions, classes, Protocol interfaces), doctest examples, Sphinx site with autodoc/napoleon/MyST, README. Use when writing or reviewing docstrings, setting up or extending the Sphinx docs, or writing the README.
+description: Documents Python code — Google-style docstrings (modules, classes, functions, Protocol interfaces), doctest examples, README. Use when writing or reviewing docstrings or the README.
 ---
 
-# Python documentation for boardfarm
+# Python documentation
 
 ## Docstrings (Google style) — required on every public module, class and function
 
@@ -12,7 +12,7 @@ def try_allocate(self, board_id: int, job_id: int) -> bool:
     """Atomically allocate a free board to a job.
 
     The transition is a compare-and-set: it succeeds only if the board is
-    still ``free`` when the write lock is held (ARCHITECTURE §6).
+    still free when the write lock is held.
 
     Args:
         board_id: Identifier of the board to allocate.
@@ -33,24 +33,25 @@ Rules:
 - Document behaviour and contracts (atomicity, side effects, units, timeouts), not the implementation.
 - `Raises` lists only exceptions the caller is expected to handle.
 - Module docstring: one paragraph saying what the module is responsible for.
+- Private helpers (`_name`) need a docstring only when their behaviour is not obvious from the name.
 
 ### Interfaces (`Protocol`)
 
 The Protocol docstring **is the contract** every implementation must honour — document it there, and keep
-implementation docstrings short (what is specific to that adapter: command used, limits, config keys).
+implementation docstrings short (what is specific to that implementation: command used, limits, config keys).
 
 ```python
 class PowerSwitch(Protocol):
-    """Controls the power supply of a board.
+    """Controls the power supply of a device.
 
-    Implementations must be idempotent: calling ``on`` on a powered board is a no-op.
+    Implementations must be idempotent: calling ``on`` on a powered device is a no-op.
     """
 
-    def on(self, board: BoardConfig) -> None:
-        """Power the board on and return once power is applied.
+    def on(self, device: DeviceConfig) -> None:
+        """Power the device on and return once power is applied.
 
         Args:
-            board: Board to power, as declared in ``boards.yaml``.
+            device: Device to power, as declared in the inventory.
 
         Raises:
             PowerError: If the hardware command fails.
@@ -68,25 +69,18 @@ class UhubctlPowerSwitch:
 
 ### Examples
 
-Add an `Example:` with `>>>` only for pure functions with deterministic output (parsers, state machine,
-hash helpers). They run as doctests with `pytest --doctest-modules src` (default in `pyproject.toml`).
+Add an `Example:` with `>>>` only for pure functions with deterministic output (parsers, state machines,
+hash helpers). They run as doctests with `pytest --doctest-modules <src dir>`.
 Deterministic output only; no examples that need hardware, network, filesystem or a database.
-
-## Sphinx
-
-Full configuration in [SPHINX_CONFIG.md](SPHINX_CONFIG.md). Summary:
-- extra `docs` in `setup.py`: `sphinx`, `furo`, `myst-parser`, `sphinx-copybutton`;
-- `autodoc` + `autosummary` + `napoleon` (Google only) + `myst_parser`;
-- the existing `docs/ARCHITECTURE.md` is included as-is in the toctree;
-- build with `sphinx-build -W` (warnings are errors).
 
 ## README checklist
 
 ```
-- [ ] One-paragraph description (what it is, which hardware)
-- [ ] Installation in a venv (pip install ".[controller]" / ".[agent]")
-- [ ] Quick start: upload a firmware, run a job, follow the log
-- [ ] Link to docs/ARCHITECTURE.md and the Sphinx docs
+- [ ] One-paragraph description: what it is, who it is for
+- [ ] Installation (venv, pip install, extras if any)
+- [ ] Quick start: the shortest path from install to a visible result
+- [ ] Configuration: where it lives, minimal example
+- [ ] Links to further docs, if any
 - [ ] License
 ```
 
@@ -97,7 +91,7 @@ Full configuration in [SPHINX_CONFIG.md](SPHINX_CONFIG.md). Summary:
 - [ ] Args / Returns / Raises present and accurate
 - [ ] Protocols document the full contract
 - [ ] Doctest examples pass (pytest --doctest-modules)
-- [ ] sphinx-build -W passes
+- [ ] README quick start still works
 ```
 
 ---
