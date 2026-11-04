@@ -1,12 +1,12 @@
 ---
 name: python-typing
-description: Explicit static typing for Python code — every function, attribute and variable annotated, mypy --strict clean, Protocol interfaces, no Any. Use when writing, reviewing or fixing Python types, mypy or ruff ANN errors.
+description: Applies explicit static typing to Python code: every function, attribute and local variable annotated, Final constants, Protocol interfaces, Literal and NewType, no Any, mypy --strict clean. Use when writing or reviewing any Python code, when mypy or ruff ANN/UP reports an error, or when asked about types, annotations or typing.
 ---
 
 # Python typing
 
 Everything is typed, explicitly, at the point of definition. Types are documentation the tools can check.
-Target Python 3.11+, modern syntax only.
+Target Python 3.12+ (`typing.override`, PEP 695 generics, `type` aliases), modern syntax only.
 
 ## Rules
 
@@ -24,7 +24,7 @@ Target Python 3.11+, modern syntax only.
   comprehension variables, `_`, and unpacking targets. Neither mypy nor ruff enforces local annotations,
   so reviews must.
 - **Constants are `Final`**. Enum members over bare string constants when the set is closed.
-- **Modern syntax**: `list[int]`, `dict[str, Board]`, `X | None`, `Self`, `TypeAlias` / `type X = ...`.
+- **Modern syntax**: `list[int]`, `dict[str, Board]`, `X | None`, `Self`, `type X = ...`.
   Never `typing.List`, `Optional`, `Union`.
 - **No `Any`**, explicit or implicit. Untyped third-party code gets a `Protocol` describing the part you use,
   or a stub. `object` when you really accept anything and only pass it through.
@@ -33,7 +33,7 @@ Target Python 3.11+, modern syntax only.
 - **Interfaces are `Protocol`** classes, implementations are plain classes. Callers depend on the Protocol.
   Mark implementations with `@override` on each method they implement.
 - **Precise over broad**: `Literal["on", "off"]` over `str`, `Sequence[X]` / `Mapping[K, V]` for read-only
-  parameters, concrete `list` / `dict` for return values you own, `NewType("BoardId", int)` when two ints
+  parameters, concrete `list` / `dict` for return values you own, `NewType("BoardId", str)` when two strings
   must not be mixed.
 - **Structured data** is a `@dataclass(frozen=True)`, a `NamedTuple` or a Pydantic model, never a `dict`
   with known keys. `TypedDict` only at JSON boundaries.
@@ -97,19 +97,19 @@ def find(boards: Sequence[Board], board_id: BoardId) -> Board | None:
 
 ```toml
 [tool.mypy]
-python_version = "3.11"
+python_version = "3.12"
 strict = true
 warn_unreachable = true
 enable_error_code = ["ignore-without-code", "redundant-expr", "truthy-bool"]
 
 [tool.ruff.lint]
-extend-select = ["ANN", "UP", "TCH", "PYI"]
+extend-select = ["ANN", "UP", "TC", "PYI"]
 
 [tool.ruff.lint.per-file-ignores]
 "tests/**" = ["ANN"]
 ```
 
-`ANN` catches missing function annotations, `UP` rewrites legacy `typing` syntax, `TCH` moves import-only
+`ANN` catches missing function annotations, `UP` rewrites legacy `typing` syntax, `TC` moves import-only
 types under `TYPE_CHECKING`. `mypy --strict` must be clean, no baseline, no global ignore.
 
 ## Review checklist

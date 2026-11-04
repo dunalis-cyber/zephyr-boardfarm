@@ -1,6 +1,6 @@
 ---
 name: python-documentation
-description: Documents Python code — Google-style docstrings (modules, classes, functions, Protocol interfaces), doctest examples, ruff pydocstyle enforcement, README. Use when writing or reviewing docstrings or the README.
+description: Writes and reviews Python docstrings in Google style (Args, Returns, Raises, Attributes), Protocol contracts, doctest examples, and the README. Use when adding or changing any public Python module, class or function, when ruff reports a D rule, when asked to document code, or when writing or updating README.md.
 ---
 
 # Python documentation
@@ -113,7 +113,7 @@ Deterministic output only; no examples that need hardware, network, filesystem o
 
 ```toml
 [tool.ruff.lint]
-extend-select = ["D", "D401"]   # D401: the google convention drops it, we keep imperative mood
+extend-select = ["D", "D401"]   # D401: the google convention drops it; selecting it explicitly re-enables it (ruff 0.17)
 
 [tool.ruff.lint.pydocstyle]
 convention = "google"

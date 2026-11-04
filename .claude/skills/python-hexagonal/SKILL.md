@@ -1,6 +1,6 @@
 ---
 name: python-hexagonal
-description: Hexagonal architecture (ports and adapters) for Python services — layer rules, Protocol ports, adapters, composition root, fakes and the import-boundary test. Use when adding a feature, a port, an adapter, or when deciding where a piece of code belongs.
+description: Applies hexagonal architecture (ports and adapters) to Python code: domain, ports, adapters and composition root layers, Protocol ports for both driven dependencies and domain services, fakes and stubs for tests, and the import-boundary test. Use when adding a feature, service, port, adapter, CLI command or API route, when touching anything under domain/, ports/, adapters/ or main.py, or when deciding where a piece of code belongs.
 ---
 
 # Hexagonal architecture (ports and adapters)
@@ -34,7 +34,8 @@ tests/
 
 ## Rules
 
-- **Dependencies point inwards**: `adapters` → `ports` → `domain`, never the reverse.
+- **Dependencies point inwards**: `adapters` → `ports` → `domain`, never the reverse. Inside the domain,
+  entities never import `ports`; only services do. That is what keeps `ports` → entities free of cycles.
 - **The domain makes no system call**: no subprocess, no file, no network, no `time.time()`. Those are ports.
 - **Services receive their ports through the constructor**; they never instantiate an adapter.
 - **One composition root**: `main.py` reads the configuration, selects implementations through a plain
@@ -105,7 +106,7 @@ class UhubctlPowerSwitch:
 
 
 # main.py
-POWER_DRIVERS: Final[Mapping[str, type[PowerSwitch]]] = {"uhubctl": UhubctlPowerSwitch, "none": NoopPowerSwitch}
+POWER_DRIVERS: Final[Mapping[str, Callable[[], PowerSwitch]]] = {"uhubctl": UhubctlPowerSwitch, "none": NoopPowerSwitch}
 
 def build(config: Config) -> Recovery:
     power: PowerSwitch = POWER_DRIVERS[config.power.driver]()
@@ -142,11 +143,13 @@ class StubRecovery:
 # tests/test_layers.py
 import ast
 from pathlib import Path
+from typing import Final
 
-SRC = Path(__file__).parent.parent / "src" / "<package>"
+SRC: Final[Path] = Path(__file__).parent.parent / "src" / "<package>"
+FORBIDDEN_IN_CORE: Final[frozenset[str]] = frozenset({"subprocess", "httpx", "sqlalchemy", "fastapi"})
 
 def _imports(path: Path) -> set[str]:
-    tree = ast.parse(path.read_text())
+    tree: ast.Module = ast.parse(path.read_text())
     names: set[str] = set()
     for node in ast.walk(tree):
         if isinstance(node, ast.Import):
@@ -158,7 +161,7 @@ def _imports(path: Path) -> set[str]:
 def test_domain_and_ports_do_not_import_adapters() -> None:
     for layer in ("domain", "ports"):
         for py in (SRC / layer).rglob("*.py"):
-            bad = {n for n in _imports(py) if "adapters" in n or n.split(".")[0] in {"subprocess", "httpx", "sqlalchemy", "fastapi"}}
+            bad: set[str] = {n for n in _imports(py) if "adapters" in n or n.split(".")[0] in FORBIDDEN_IN_CORE}
             assert not bad, f"{py.relative_to(SRC)} imports {bad}"
 ```
 
