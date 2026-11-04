@@ -15,19 +15,20 @@ logic is testable with in-memory fakes.
 ```
 src/<package>/
 ├── domain/      Entities, state machines, services (use cases).
-├── ports/       typing.Protocol interfaces the domain needs.
-├── adapters/    Implementations of the ports and entry points. One sub-package per concern.
+├── ports/       typing.Protocol interfaces: driven (what the domain needs)
+│                and driving (what the domain offers, implemented by services).
+├── adapters/    Implementations of the driven ports and entry points. One sub-package per concern.
 └── main.py      Composition root.
 
 tests/
-├── fakes/       In-memory fakes of the ports, one per port.
+├── fakes/       In-memory fakes, one per port, driven and driving.
 └── test_layers.py   Checks that domain/ and ports/ do not import adapters/.
 ```
 
 | Layer | Contains | May import |
 |---|---|---|
 | `domain` | entities, state machine, services | stdlib, own `ports` — **no framework** (no HTTP, ORM, subprocess, filesystem, clock) |
-| `ports` | `Protocol` interfaces (driven ports) | stdlib, `domain` models |
+| `ports` | `Protocol` interfaces: driven ports and driving ports | stdlib, `domain` models |
 | `adapters` | driven adapters (db, storage, hardware, transport, clock) and driving adapters (HTTP API, CLI) | anything |
 | `main.py` | reads config, builds adapters, injects them into services | anything |
 
@@ -46,6 +47,9 @@ tests/
   A port with one implementation is still a port if the domain must not know the technology behind it.
 - **Adapters hold no business rules**. If an adapter contains an `if` about the domain, that `if` belongs
   in the domain.
+- **Services are ports too**: every service is exposed through a driving `Protocol` in `ports/`, and the
+  service class implements it. Driving adapters (CLI, HTTP) depend on the Protocol, never on the concrete
+  service, so they are tested with a stub service, without the domain or any driven adapter.
 - **Driving adapters are thin**: a CLI command or HTTP route parses input, calls one service method,
   formats the result. No logic.
 
@@ -69,14 +73,22 @@ class PowerSwitch(Protocol):
     def set(self, board: Board, state: PowerState) -> None: ...
 
 
+# ports/recovery.py  (driving port: what the domain offers)
+class Recovery(Protocol):
+    """Brings a board that stopped responding back to a known state."""
+
+    def recover(self, board: Board) -> None: ...
+
+
 # domain/recovery.py
 class RecoveryService:
-    """Power-cycles a board that stopped responding."""
+    """``Recovery`` implemented by a power cycle."""
 
     def __init__(self, power: PowerSwitch, clock: Clock) -> None:
         self._power: PowerSwitch = power
         self._clock: Clock = clock
 
+    @override
     def recover(self, board: Board) -> None:
         self._power.set(board, "off")
         self._clock.sleep(board.power_cycle_delay_s)
@@ -95,18 +107,33 @@ class UhubctlPowerSwitch:
 # main.py
 POWER_DRIVERS: Final[Mapping[str, type[PowerSwitch]]] = {"uhubctl": UhubctlPowerSwitch, "none": NoopPowerSwitch}
 
-def build(config: Config) -> RecoveryService:
+def build(config: Config) -> Recovery:
     power: PowerSwitch = POWER_DRIVERS[config.power.driver]()
     return RecoveryService(power=power, clock=SystemClock())
 
 
-# tests/fakes/power.py
+# adapters/cli/recover.py  (driving adapter: depends on the port, not the service)
+def recover_command(recovery: Recovery, board: Board) -> int:
+    recovery.recover(board)
+    return 0
+
+
+# tests/fakes/power.py  (fake of a driven port, used to test the service)
 class FakePowerSwitch:
     def __init__(self) -> None:
         self.calls: list[tuple[Board, PowerState]] = []
 
     def set(self, board: Board, state: PowerState) -> None:
         self.calls.append((board, state))
+
+
+# tests/fakes/recovery.py  (stub of a driving port, used to test the CLI / API)
+class StubRecovery:
+    def __init__(self) -> None:
+        self.recovered: list[Board] = []
+
+    def recover(self, board: Board) -> None:
+        self.recovered.append(board)
 ```
 
 ## Boundary test
@@ -140,6 +167,7 @@ def test_domain_and_ports_do_not_import_adapters() -> None:
 ```
 - [ ] New external interaction → a port + an adapter + a fake, not a direct call from the domain
 - [ ] Service constructors take ports only; no adapter built outside main.py
+- [ ] Every service has a driving Protocol; CLI / API code is typed against it and tested with a stub
 - [ ] No business rule in an adapter, no I/O in the domain
 - [ ] test_layers.py passes
 - [ ] Domain tests run without hardware, network or database
