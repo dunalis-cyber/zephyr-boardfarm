@@ -1,0 +1,41 @@
+[project]
+name = "zephyr-boardfarm"
+version = "0.1.0"
+description = "A lightweight board farm for Zephyr RTOS hardware."
+readme = "README.md"
+license-files = ["LICENSE"]
+requires-python = ">=3.12"
+dependencies = []
+
+[project.scripts]
+boardfarm = "zephyr_boardfarm.main:main"
+
+[dependency-groups]
+dev = ["mypy>=1.18", "pytest>=8", "ruff>=0.14"]
+
+[build-system]
+requires = ["uv_build>=0.11,<0.12"]
+build-backend = "uv_build"
+
+[tool.ruff]
+line-length = 120
+
+[tool.ruff.lint]
+extend-select = ["ANN", "D", "D401", "I", "PYI", "TC", "UP"]
+
+[tool.ruff.lint.pydocstyle]
+convention = "google"
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["ANN", "D"]
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+warn_unreachable = true
+enable_error_code = ["ignore-without-code", "redundant-expr", "truthy-bool"]
+files = ["src", "tests"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests", "src"]
+addopts = "--doctest-modules"
