@@ -15,6 +15,19 @@ desk, structured enough to scale to a shared company lab.
   runners (`pyocd`, `openocd`, `jlink`, `stm32cubeprogrammer`, ...), not a
   parallel toolchain.
 
+## Development
+
+Requires Python 3.12+ and [uv](https://docs.astral.sh/uv/).
+
+```sh
+uv sync                  # create .venv and install the project with dev tools
+uv run boardfarm --version
+uv run ruff check        # lint
+uv run ruff format       # format
+uv run mypy              # type check (strict)
+uv run pytest            # tests and doctests
+```
+
 ## Contributing and AI usage
 
 Using AI assistants (Claude Code, Copilot, etc.) on this project is allowed and
