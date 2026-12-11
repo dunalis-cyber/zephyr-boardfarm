@@ -17,6 +17,6 @@ test("ports are grouped by hub, in port order", () => {
 });
 
 test("serial numbers and tags are escaped in URLs", () => {
-  const board: Board = { serial: "A/1 ?", port: { hub: "3-6.3", number: 2 }, product: null, tags: [] };
+  const board: Board = { serial: "A/1 ?", port: { hub: "3-6.3", number: 2 }, model: null, product: null, tags: [] };
   assert.equal(tagPath(board, "a/b"), "/boards/A%2F1%20%3F/3-6.3/2/tags/a%2Fb");
 });

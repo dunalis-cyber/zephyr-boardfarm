@@ -131,4 +131,4 @@ def _board_id(serial: str, hub: str, port: str) -> BoardId:
 
 
 def _to_json(board: Board) -> dict[str, object]:
-    return {**asdict(board.id), "product": board.product, "tags": list(board.tags)}
+    return {**asdict(board.id), "model": board.model, "product": board.product, "tags": list(board.tags)}

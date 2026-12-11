@@ -12,7 +12,7 @@ MOVED = BoardId("42", UsbPort("3-6.3", 1))
 TYPO = BoardId("typo", PORT)
 STATUSES = [
     PortStatus(UsbPort("3-6", 1), "on", None),
-    PortStatus(PORT, "on", UsbDevice("3-6.3.2", "0483", "374e", "STLINK-V3", "42")),
+    PortStatus(PORT, "on", UsbDevice("3-6.3.2", "0483", "374e", "STLINK-V3", "42", volume="DIS_H573II")),
     PortStatus(UsbPort("3-6", 4), "on", UsbDevice("3-6.4", "046d", "c018", "Mouse", "")),
 ]
 
@@ -24,7 +24,7 @@ def service(store: FakeTagStore) -> BoardInventoryService:
 def test_boards_are_plugged_devices_with_a_serial_then_undetected_tagged_ones() -> None:
     store = FakeTagStore({PLUGGED: ["STSAFE-A120"], MOVED: ["STSAFE-A110"]})
     assert service(store).boards() == [
-        Board(PLUGGED, "STLINK-V3", ["STSAFE-A120"]),
+        Board(PLUGGED, "STLINK-V3", ["STSAFE-A120"], "stm32h573i_dk"),
         Board(MOVED, None, ["STSAFE-A110"]),
     ]
 

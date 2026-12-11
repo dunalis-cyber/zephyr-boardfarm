@@ -5,6 +5,8 @@ its power. Writing to it needs the udev rule shipped in ``udev/``.
 
 A USB 3 hub is two logical hubs, one per speed, sharing the same physical ports. The ``peer`` link of a
 port leads to its twin. Power only drops once both are off, and a device shows up on either of them.
+
+The label of the disk a device exposes comes from the udev database: nothing is mounted.
 """
 
 from pathlib import Path
@@ -14,19 +16,22 @@ from zephyr_boardfarm.domain.usb import PortStatus, PowerState, UsbDevice, UsbEr
 from zephyr_boardfarm.ports.usb import UsbHub
 
 SYSFS_ROOT: Final[Path] = Path("/sys/bus/usb/devices")
+UDEV_DATA: Final[Path] = Path("/run/udev/data")
 HUB_CLASS: Final[str] = "09"
 
 
 class SysfsUsbHub(UsbHub):
     """``UsbHub`` backed by sysfs. Requires a hub with per-port power switching (PPPS)."""
 
-    def __init__(self, root: Path = SYSFS_ROOT) -> None:
+    def __init__(self, root: Path = SYSFS_ROOT, udev_data: Path = UDEV_DATA) -> None:
         """Create the adapter.
 
         Args:
             root: Directory listing the USB devices.
+            udev_data: Directory of the udev database.
         """
         self._root: Path = root
+        self._udev_data: Path = udev_data
 
     @override
     def ports(self, hub: str) -> list[UsbPort]:
@@ -44,7 +49,7 @@ class SysfsUsbHub(UsbHub):
         except OSError as exc:
             raise UsbError(f"cannot read hub {port.hub} port {port.number}: {exc.strerror}") from exc
         device: UsbDevice | None = next(
-            (_device(side / "device") for side in sides if (side / "device").exists()), None
+            (self._device(side / "device") for side in sides if (side / "device").exists()), None
         )
         return PortStatus(port, "on" if powered else "off", device)
 
@@ -62,17 +67,30 @@ class SysfsUsbHub(UsbHub):
         peer: Path = side / "peer"
         return [side, peer] if peer.exists() else [side]
 
+    def _device(self, link: Path) -> UsbDevice:
+        device: Path = link.resolve()
+        return UsbDevice(
+            location=device.name,
+            vendor_id=_read(device, "idVendor"),
+            product_id=_read(device, "idProduct"),
+            product=_read(device, "product"),
+            serial=_read(device, "serial"),
+            is_hub=_read(device, "bDeviceClass") == HUB_CLASS,
+            volume=self._volume(device),
+        )
 
-def _device(link: Path) -> UsbDevice:
-    device: Path = link.resolve()
-    return UsbDevice(
-        location=device.name,
-        vendor_id=_read(device, "idVendor"),
-        product_id=_read(device, "idProduct"),
-        product=_read(device, "product"),
-        serial=_read(device, "serial"),
-        is_hub=_read(device, "bDeviceClass") == HUB_CLASS,
-    )
+    def _volume(self, device: Path) -> str:
+        """Return the label of the first labelled disk of a device, empty when there is none."""
+        for number in sorted(device.glob("*:*/host*/target*/*/block/*/dev")):
+            entry: Path = self._udev_data / f"b{_read(number.parent, number.name)}"
+            try:
+                lines: list[str] = entry.read_text(errors="replace").splitlines()
+            except OSError:
+                continue
+            for line in lines:
+                if line.startswith("E:ID_FS_LABEL="):
+                    return _printable(line.partition("=")[2])
+        return ""
 
 
 def _read(device: Path, attribute: str) -> str:
@@ -84,4 +102,8 @@ def _read(device: Path, attribute: str) -> str:
         text: str = (device / attribute).read_text(errors="replace")
     except OSError:
         return ""
+    return _printable(text)
+
+
+def _printable(text: str) -> str:
     return "".join(char for char in text if char.isprintable()).strip()

@@ -53,8 +53,11 @@ export function BoardRow({ board, selected, onChange }: BoardRowProps) {
         {board.port.hub} <span>/</span> {board.port.number}
       </p>
       <div className="identity">
-        <p className="product">{board.product ?? "Not detected"}</p>
-        <p className="serial mono">{board.serial}</p>
+        <p className="product">{board.model ?? board.product ?? "Not detected"}</p>
+        <p className="serial">
+          {board.model && `${board.product} `}
+          <span className="mono">{board.serial}</span>
+        </p>
       </div>
       <div className="tags">
         {board.tags.map((tag) => (

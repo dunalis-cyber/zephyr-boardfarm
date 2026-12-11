@@ -62,6 +62,7 @@ class UsbDevice:
         product: Product name.
         serial: Serial number, the probe id for a debug probe.
         is_hub: Whether the device is itself a hub, cascaded under the port.
+        volume: Label of the disk the device exposes. On-board debug probes name their board there.
     """
 
     location: str
@@ -70,6 +71,7 @@ class UsbDevice:
     product: str
     serial: str
     is_hub: bool = False
+    volume: str = ""
 
 
 @dataclass(frozen=True)

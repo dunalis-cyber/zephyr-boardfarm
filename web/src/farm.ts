@@ -21,6 +21,8 @@ export interface PortStatus {
 export interface Board {
   serial: string;
   port: Port;
+  /** Zephyr board name, or the raw disk label of a board not known yet. Null when it cannot be told. */
+  model: string | null;
   /** Null when the board is not detected on that port. */
   product: string | null;
   tags: string[];

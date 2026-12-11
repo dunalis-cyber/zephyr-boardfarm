@@ -98,3 +98,21 @@ def test_missing_port_is_an_error(root: Path) -> None:
         SysfsUsbHub(root).set_power(UsbPort("3-6", 9), "on")
     with pytest.raises(UsbError):
         SysfsUsbHub(root).status(UsbPort("3-6", 9))
+
+
+def test_status_reads_the_disk_label_from_udev(root: Path) -> None:
+    plug(root, "3-6.1", serial="42")
+    disk = root / "3-6.1" / "3-6.1:1.1" / "host0" / "target0:0:0" / "0:0:0:0" / "block" / "sda"
+    disk.mkdir(parents=True)
+    (disk / "dev").write_text("8:0\n")
+    udev = root / "udev"
+    hub = SysfsUsbHub(root, udev)
+    port = UsbPort("3-6", 1)
+    device = hub.status(port).device
+    assert device is not None
+    assert device.volume == ""  # plugged in, not yet processed by udev
+    udev.mkdir()
+    (udev / "b8:0").write_text("S:disk/by-label/DIS_H573II\nE:ID_VENDOR=MBED\nE:ID_FS_LABEL=DIS_H573II\n")
+    device = hub.status(port).device
+    assert device is not None
+    assert device.volume == "DIS_H573II"

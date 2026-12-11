@@ -2,11 +2,11 @@
 
 from typing import TYPE_CHECKING, override
 
-from zephyr_boardfarm.domain.board import Board, BoardId, UnknownBoardError, check_tag
+from zephyr_boardfarm.domain.board import Board, BoardId, UnknownBoardError, check_tag, model_of
 from zephyr_boardfarm.ports.board import BoardInventory, TagStore
 
 if TYPE_CHECKING:
-    from zephyr_boardfarm.domain.usb import PortStatus
+    from zephyr_boardfarm.domain.usb import PortStatus, UsbDevice
     from zephyr_boardfarm.ports.usb import UsbPower
 
 
@@ -37,9 +37,10 @@ class BoardInventoryService(BoardInventory):
         tags: dict[BoardId, list[str]] = self._store.all()
         found: list[Board] = []
         for status in self.ports():
-            if status.device is not None and status.device.serial:
-                board_id: BoardId = BoardId(status.device.serial, status.port)
-                found.append(Board(board_id, status.device.product, tags.pop(board_id, [])))
+            device: UsbDevice | None = status.device
+            if device is not None and device.serial:
+                board_id: BoardId = BoardId(device.serial, status.port)
+                found.append(Board(board_id, device.product, tags.pop(board_id, []), model_of(device.volume)))
         return found + [Board(board_id, None, board_tags) for board_id, board_tags in tags.items()]
 
     @override

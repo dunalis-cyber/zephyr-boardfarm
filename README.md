@@ -40,6 +40,11 @@ data lines but not the power. Plug boards into the seven 5 Gbps ports.
 
 ## Boards and tags
 
+The model of a board is read from the name of the small disk its on-board probe exposes over
+USB, without mounting it: `DIS_H573II` is a `stm32h573i_dk`. A board not known yet shows the raw
+name; add it to `MODELS` in `src/zephyr_boardfarm/domain/board.py`. An external probe does not
+know its board: use a tag.
+
 Tags are plain labels such as `STSAFE-A120`. They describe what USB cannot tell about a board:
 its model, an extension module, a probe.
 They belong to a board at a given place: the serial number of its debug probe, and the hub
