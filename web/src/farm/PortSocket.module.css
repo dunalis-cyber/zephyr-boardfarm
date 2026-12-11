@@ -1,0 +1,65 @@
+.socket {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 100%;
+  padding: 12px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  text-align: left;
+}
+
+.socket:hover:enabled {
+  background: rgb(255 255 255 / 5%);
+}
+
+.socket[aria-pressed="true"] {
+  border-color: var(--brass);
+  background: rgb(255 255 255 / 7%);
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 13px;
+}
+
+/* A USB-A receptacle. Empty, its tongue shows bare; plugged, the brass contacts light up. */
+.slot {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-evenly;
+  height: 32px;
+  padding: 4px 8px;
+  border: 2px solid #8b8b91;
+  border-radius: 4px;
+  background: linear-gradient(#3f3f44 0 45%, #0c0c0d 45%);
+}
+
+.slot i {
+  width: 8px;
+  height: 8px;
+  border-radius: 1px;
+  background: #2c2c2f;
+}
+
+.socket[data-plugged="true"] .slot {
+  border-color: #d9d9dd;
+  background: linear-gradient(#f1f1f3, #b9b9bf);
+}
+
+.socket[data-plugged="true"] .slot i {
+  background: linear-gradient(#e8bf74, #a97a2c);
+}
+
+.label {
+  overflow: hidden;
+  font-size: 13px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.socket[data-plugged="false"] .label {
+  color: var(--text-2);
+}

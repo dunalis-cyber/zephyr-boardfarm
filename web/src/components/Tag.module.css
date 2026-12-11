@@ -1,0 +1,24 @@
+.tag {
+  display: inline-flex;
+  max-width: 100%;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--control);
+}
+
+.text {
+  min-width: 0;
+  padding: 4px 8px;
+  border-radius: 5px;
+  font-size: 13px;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+
+.text:not(:last-child) {
+  padding-right: 4px;
+}
+
+button.text:hover:enabled {
+  color: var(--brass);
+}

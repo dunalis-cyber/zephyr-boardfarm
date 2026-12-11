@@ -1,0 +1,80 @@
+/* Tokens and element defaults. Each component has its own .module.css.
+   Neutral surfaces. Colour only means something: brass for contact and selection, green for power, red for errors. */
+:root {
+  color-scheme: light dark;
+  --page: light-dark(#fafafa, #141415);
+  --card: light-dark(#ffffff, #19191b);
+  --raised: light-dark(#f4f4f5, #232325);
+  /* Fill of controls such as tags. A container with a raised background overrides it. */
+  --control: var(--raised);
+  --text: light-dark(#171717, #ededed);
+  --text-2: light-dark(#525252, #a1a1a6);
+  --text-3: light-dark(#6b6b6b, #8c8c92);
+  --line: light-dark(rgb(23 23 23 / 10%), rgb(237 237 237 / 9%));
+  --brass: light-dark(#8a5f14, #d6a655);
+  --power: light-dark(#16a34a, #4cc38a);
+  --danger: light-dark(#c52222, #f2777b);
+  --ease: 150ms cubic-bezier(0.22, 1, 0.36, 1);
+  font:
+    400 14px/20px "Geist Variable",
+    system-ui,
+    sans-serif;
+  color: var(--text);
+  background: var(--page);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body,
+h1,
+h2,
+h3,
+p,
+ul {
+  margin: 0;
+  padding: 0;
+}
+
+ul {
+  list-style: none;
+}
+
+button,
+input {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  border: 0;
+  background: none;
+  cursor: pointer;
+  transition:
+    background-color var(--ease),
+    border-color var(--ease),
+    color var(--ease);
+}
+
+button:disabled {
+  cursor: default;
+}
+
+:focus-visible {
+  outline: 2px solid var(--brass);
+  outline-offset: 2px;
+}
+
+.mono {
+  font-family: "Geist Mono Variable", ui-monospace, monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+  }
+}

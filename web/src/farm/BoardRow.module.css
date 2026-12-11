@@ -1,0 +1,41 @@
+.row {
+  display: grid;
+  grid-template-columns: 96px minmax(224px, 1fr) minmax(0, 2fr);
+  gap: 8px 24px;
+  align-items: start;
+  padding: 20px 24px;
+  transition: background-color var(--ease);
+}
+
+.row + .row {
+  border-top: 1px solid var(--line);
+}
+
+.row[data-selected="true"] {
+  --control: var(--card);
+  background: var(--raised);
+}
+
+.name {
+  min-width: 0;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.row[data-detected="false"] .name {
+  font-weight: 400;
+  color: var(--text-2);
+}
+
+.probe {
+  font-size: 12px;
+  color: var(--text-3);
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 720px) {
+  .row {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 16px;
+  }
+}

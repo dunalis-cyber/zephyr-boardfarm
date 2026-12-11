@@ -4,3 +4,5 @@ __pycache__/
 .pytest_cache/
 .ruff_cache/
 dist/
+web/node_modules/
+src/zephyr_boardfarm/adapters/http/static/

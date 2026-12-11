@@ -38,6 +38,50 @@ sudo udevadm trigger --action=bind --subsystem-match=usb
 On the RSH-ST10C-6, the three 10 Gbps ports (hub `3-6` ports 1, 2 and 4 above) cut the
 data lines but not the power. Plug boards into the seven 5 Gbps ports.
 
+## Boards, names and tags
+
+The model of a board is read from the name of the small disk its on-board probe exposes over
+USB, without mounting it: `DIS_H573II` is a `stm32h573i_dk`. A board not known yet shows the raw
+name; add it to `MODELS` in `src/zephyr_boardfarm/domain/board.py`. An external probe does not
+know its board: use a tag.
+
+A board can be given a name. It belongs to the serial number of the debug probe, so it follows
+the board from port to port.
+
+Tags are plain labels such as `STSAFE-A120`. They describe what USB cannot tell about a board,
+for example an extension module. They belong to a board at a given place: the serial number of
+its debug probe, and the hub and port it is plugged into. On another port, the same board has
+its own tags.
+
+The HTTP API shows the boards and edits their names and tags:
+
+```sh
+boardfarm serve 3-6  # hub boards are plugged into; also: --port, --db
+
+curl localhost:8080/ports   # every port, empty ones included
+curl localhost:8080/boards
+curl -X PUT localhost:8080/boards/<serial>/name/Crypto%20bench%201  # DELETE .../name to forget it
+curl -X PUT localhost:8080/boards/<serial>/3-6.3/2/tags/STSAFE-A120
+curl -X DELETE localhost:8080/boards/<serial>/3-6.3/2/tags/STSAFE-A120
+```
+
+The API has no authentication and only answers on the machine it runs on. Names and tags are
+kept in `~/.local/state/boardfarm/boards.db`.
+
+## Web UI
+
+`boardfarm serve` also shows the hub and its boards on <http://localhost:8080>, refreshed every
+two seconds, and edits their names and tags. The UI is written in React and has to be built
+once, which needs Node.js 22.18 or later:
+
+```sh
+cd web
+npm ci
+npm run build  # into the Python package
+npm run dev    # or, to work on it: live reload, using the API on port 8080
+npm test
+```
+
 ## Development
 
 Requires Python 3.12+ and [uv](https://docs.astral.sh/uv/).
@@ -46,7 +90,7 @@ Requires Python 3.12+ and [uv](https://docs.astral.sh/uv/).
 uv sync                  # create .venv and install the project with dev tools
 uv run boardfarm --version
 uv run ruff check        # lint
-uv run ruff format       # format
+uv run ruff format src tests  # format
 uv run mypy              # type check (strict)
 uv run pytest            # tests and doctests
 ```

@@ -3,7 +3,9 @@ from pathlib import Path
 from typing import Final
 
 SRC: Final[Path] = Path(__file__).parent.parent / "src" / "zephyr_boardfarm"
-FORBIDDEN_IN_CORE: Final[frozenset[str]] = frozenset({"os", "pathlib", "socket", "subprocess", "time"})
+FORBIDDEN_IN_CORE: Final[frozenset[str]] = frozenset(
+    {"http", "os", "pathlib", "socket", "sqlite3", "subprocess", "time"}
+)
 
 
 def _imports(path: Path) -> set[str]:
