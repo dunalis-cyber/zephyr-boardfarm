@@ -15,6 +15,25 @@ desk, structured enough to scale to a shared company lab.
   runners (`pyocd`, `openocd`, `jlink`, `stm32cubeprogrammer`, ...), not a
   parallel toolchain.
 
+## Getting started
+
+Requires Linux, Python 3.12+, [uv](https://docs.astral.sh/uv/) and Node.js 22.18 or later.
+
+```sh
+git clone https://github.com/dunalis-cyber/zephyr-boardfarm.git
+cd zephyr-boardfarm
+uv sync                                        # install the project in .venv
+(cd web && npm ci && npm run build)            # build the web UI
+grep . /sys/bus/usb/devices/*-*/product        # find the location of your hub, e.g. 3-6
+uv run boardfarm serve 3-6                     # start the server: API and web UI
+```
+
+Then open <http://localhost:8080>. A single process serves both the API and the UI; stop it with
+Ctrl+C. Use `--port` to listen on another port.
+
+Showing the boards needs no special rights. Switching the power of a port does, see below. The
+commands in the rest of this page are written without `uv run`: add it, or activate `.venv`.
+
 ## USB ports
 
 Boards are powered through a USB hub with per-port power switching, on Linux.
@@ -71,14 +90,13 @@ kept in `~/.local/state/boardfarm/boards.db`.
 ## Web UI
 
 `boardfarm serve` also shows the hub and its boards on <http://localhost:8080>, refreshed every
-two seconds, and edits their names and tags. The UI is written in React and has to be built
-once, which needs Node.js 22.18 or later:
+two seconds, and edits their names and tags. It is written in React. Build it again after
+changing it or pulling a new version, or work on it with live reload:
 
 ```sh
 cd web
-npm ci
-npm run build  # into the Python package
-npm run dev    # or, to work on it: live reload, using the API on port 8080
+npm run build  # into the Python package, which serves it
+npm run dev    # live reload, using the API of a server running on port 8080
 npm test
 ```
 
