@@ -1,4 +1,4 @@
-import { type Board, type PortStatus, tagPath } from "./farm.ts";
+import { type Board, namePath, type PortStatus, tagPath } from "./farm.ts";
 
 export interface Farm {
   ports: PortStatus[];
@@ -29,6 +29,10 @@ export const addTag = (board: Board, tag: string): Promise<Board> => call(tagPat
 
 export const removeTag = (board: Board, tag: string): Promise<object> =>
   call(tagPath(board, tag), { method: "DELETE" });
+
+/** Name a board, or forget its name when given an empty one. */
+export const renameBoard = (board: Board, name: string): Promise<object> =>
+  name ? call(namePath(board, name), { method: "PUT" }) : call(namePath(board), { method: "DELETE" });
 
 /** Replace a tag. The new one is added first, so that a refused tag does not lose the old one. */
 export async function changeTag(board: Board, from: string, to: string): Promise<void> {

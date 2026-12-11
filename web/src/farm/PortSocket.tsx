@@ -4,14 +4,16 @@ import styles from "./PortSocket.module.css";
 
 interface PortSocketProps {
   status: PortStatus;
+  /** What to call the board plugged in. Defaults to the product name of the device. */
+  title?: string;
   selected: boolean;
   onSelect: () => void;
 }
 
 /** One port of a hub. Can be selected when a board, that is a device with a serial number, is plugged in. */
-export function PortSocket({ status, selected, onSelect }: PortSocketProps) {
+export function PortSocket({ status, title, selected, onSelect }: PortSocketProps) {
   const { device, power, port } = status;
-  const label = device ? device.product || `${device.vendor_id}:${device.product_id}` : power === "off" ? "Off" : "Empty";
+  const label = device ? title || device.product || `${device.vendor_id}:${device.product_id}` : power === "off" ? "Off" : "Empty";
   return (
     <button
       type="button"

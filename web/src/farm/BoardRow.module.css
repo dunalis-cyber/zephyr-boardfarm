@@ -17,7 +17,9 @@
 }
 
 .name {
+  min-width: 0;
   font-weight: 500;
+  overflow-wrap: anywhere;
 }
 
 .row[data-detected="false"] .name {

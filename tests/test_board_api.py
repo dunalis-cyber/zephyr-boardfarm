@@ -9,14 +9,15 @@ import pytest
 
 from tests.fakes.board import StubBoardInventory
 from zephyr_boardfarm.adapters.http.boards import create_server
-from zephyr_boardfarm.domain.board import Board, BoardId, TagStoreError
+from zephyr_boardfarm.domain.board import Board, BoardId, BoardStoreError
 from zephyr_boardfarm.domain.usb import UsbError, UsbPort
 
 BOARD_ID = BoardId("42", UsbPort("3-6.3", 2))
-BOARD = Board(BOARD_ID, "STLINK-V3", ["STSAFE-A120"], "stm32h573i_dk")
+BOARD = Board(BOARD_ID, "STLINK-V3", ["STSAFE-A120"], "stm32h573i_dk", "Bench 1")
 BOARD_JSON = {
     "serial": "42",
     "port": {"hub": "3-6.3", "number": 2},
+    "name": "Bench 1",
     "model": "stm32h573i_dk",
     "product": "STLINK-V3",
     "tags": ["STSAFE-A120"],
@@ -55,6 +56,14 @@ def test_tag_is_added_and_removed() -> None:
     assert inventory.changes == [("add", BOARD_ID, "STSAFE-A120"), ("remove", BOARD_ID, "STSAFE-A120")]
 
 
+def test_board_is_named_and_unnamed() -> None:
+    inventory = StubBoardInventory([BOARD])
+    with api(inventory) as connection:
+        assert call(connection, "PUT", "/boards/42/name/Bench%201%2Fb") == (200, {})
+        assert call(connection, "DELETE", "/boards/42/name") == (200, {})
+    assert inventory.changes == [("name", "42", "Bench 1/b"), ("unname", "42")]
+
+
 @pytest.mark.parametrize("path", ["/", "/nope", "/boards/42", "/boards/typo/3-6.3/2", "/boards/42/3-6.3/1"])
 def test_unknown_resource_is_not_found(path: str) -> None:
     with api(StubBoardInventory([BOARD])) as connection:
@@ -67,7 +76,7 @@ def test_malformed_port_is_rejected(port: str) -> None:
         assert call(connection, "GET", f"/boards/42/{port}")[0] == 400
 
 
-@pytest.mark.parametrize("error", [UsbError("no hub"), TagStoreError("disk full")])
+@pytest.mark.parametrize("error", [UsbError("no hub"), BoardStoreError("disk full")])
 def test_unavailable_hardware_or_storage(error: Exception) -> None:
     with api(StubBoardInventory([], error)) as connection:
         assert call(connection, "GET", "/boards") == (503, {"error": str(error)})

@@ -9,7 +9,7 @@ from typing import Final
 from zephyr_boardfarm.adapters.cli.usb import add_usb_arguments, run_usb
 from zephyr_boardfarm.adapters.clock import SystemClock
 from zephyr_boardfarm.adapters.http.boards import create_server
-from zephyr_boardfarm.adapters.storage.sqlite import SqliteTagStore
+from zephyr_boardfarm.adapters.storage.sqlite import SqliteBoardStore
 from zephyr_boardfarm.adapters.usb.sysfs import SysfsUsbHub
 from zephyr_boardfarm.domain.board_inventory import BoardInventoryService
 from zephyr_boardfarm.domain.usb import check_hub
@@ -39,7 +39,9 @@ def main(argv: Sequence[str] | None = None) -> int:
     )
     serve_parser.add_argument("hub", help="location of the hub boards are plugged into, e.g. 3-6")
     serve_parser.add_argument("--port", type=int, default=8080, help="TCP port (default: %(default)s)")
-    serve_parser.add_argument("--db", type=Path, default=DEFAULT_DB, help="tag database (default: %(default)s)")
+    serve_parser.add_argument(
+        "--db", type=Path, default=DEFAULT_DB, help="database of names and tags (default: %(default)s)"
+    )
     args: argparse.Namespace = parser.parse_args(argv)
     usb: UsbPowerService = UsbPowerService(SysfsUsbHub(), SystemClock())
     if args.command == "usb":
@@ -49,7 +51,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             check_hub(args.hub)
         except ValueError as exc:
             parser.error(str(exc))
-        with create_server(BoardInventoryService(usb, SqliteTagStore(args.db), args.hub), args.port) as server:
+        with create_server(BoardInventoryService(usb, SqliteBoardStore(args.db), args.hub), args.port) as server:
             print(f"Serving on http://{server.server_name}:{server.server_port}")
             try:
                 server.serve_forever()

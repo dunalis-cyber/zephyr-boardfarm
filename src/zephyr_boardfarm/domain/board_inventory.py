@@ -2,8 +2,8 @@
 
 from typing import TYPE_CHECKING, override
 
-from zephyr_boardfarm.domain.board import Board, BoardId, UnknownBoardError, check_tag, model_of
-from zephyr_boardfarm.ports.board import BoardInventory, TagStore
+from zephyr_boardfarm.domain.board import Board, BoardId, UnknownBoardError, check_name, check_tag, model_of
+from zephyr_boardfarm.ports.board import BoardInventory, BoardStore
 
 if TYPE_CHECKING:
     from zephyr_boardfarm.domain.usb import PortStatus, UsbDevice
@@ -11,21 +11,21 @@ if TYPE_CHECKING:
 
 
 class BoardInventoryService(BoardInventory):
-    """``BoardInventory`` joining what is plugged into a hub with the stored tags.
+    """``BoardInventory`` joining what is plugged into a hub with the stored names and tags.
 
     A device without a serial number cannot be told from another one, so it is not a board.
     """
 
-    def __init__(self, usb: "UsbPower", store: TagStore, hub: str) -> None:
+    def __init__(self, usb: "UsbPower", store: BoardStore, hub: str) -> None:
         """Create the service.
 
         Args:
             usb: Access to the ports of the hub.
-            store: Where the tags are kept.
+            store: Where the names and tags are kept.
             hub: Kernel location of the hub boards are plugged into.
         """
         self._usb: UsbPower = usb
-        self._store: TagStore = store
+        self._store: BoardStore = store
         self._hub: str = hub
 
     @override
@@ -34,14 +34,19 @@ class BoardInventoryService(BoardInventory):
 
     @override
     def boards(self) -> list[Board]:
-        tags: dict[BoardId, list[str]] = self._store.all()
+        tags: dict[BoardId, list[str]] = self._store.tags()
+        names: dict[str, str] = self._store.names()
         found: list[Board] = []
         for status in self.ports():
             device: UsbDevice | None = status.device
             if device is not None and device.serial:
                 board_id: BoardId = BoardId(device.serial, status.port)
-                found.append(Board(board_id, device.product, tags.pop(board_id, []), model_of(device.volume)))
-        return found + [Board(board_id, None, board_tags) for board_id, board_tags in tags.items()]
+                model: str | None = model_of(device.volume)
+                board_tags: list[str] = tags.pop(board_id, [])
+                found.append(Board(board_id, device.product, board_tags, model, names.get(device.serial)))
+        for board_id, board_tags in tags.items():
+            found.append(Board(board_id, None, board_tags, name=names.get(board_id.serial)))
+        return found
 
     @override
     def board(self, board_id: BoardId) -> Board:
@@ -53,8 +58,19 @@ class BoardInventoryService(BoardInventory):
     @override
     def add_tag(self, board_id: BoardId, tag: str) -> None:
         check_tag(tag)
-        self._store.add(self.board(board_id).id, tag)
+        self._store.add_tag(self.board(board_id).id, tag)
 
     @override
     def remove_tag(self, board_id: BoardId, tag: str) -> None:
-        self._store.remove(self.board(board_id).id, tag)
+        self._store.remove_tag(self.board(board_id).id, tag)
+
+    @override
+    def set_name(self, serial: str, name: str) -> None:
+        check_name(name)
+        if all(board.id.serial != serial for board in self.boards()):
+            raise UnknownBoardError(f"no board {serial!r}")
+        self._store.set_name(serial, name)
+
+    @override
+    def remove_name(self, serial: str) -> None:
+        self._store.remove_name(serial)

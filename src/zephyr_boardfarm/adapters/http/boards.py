@@ -1,10 +1,12 @@
-"""The HTTP API on boards and their tags, and the web UI using it.
+"""The HTTP API on boards, their names and tags, and the web UI using it.
 
 - ``GET /ports`` lists every port of the hub, empty ones included.
 - ``GET /boards`` lists the boards.
 - ``GET /boards/<serial>/<hub>/<port>`` shows a board.
 - ``PUT /boards/<serial>/<hub>/<port>/tags/<tag>`` adds a tag and answers with the updated board.
 - ``DELETE /boards/<serial>/<hub>/<port>/tags/<tag>`` removes a tag and answers with ``{}``.
+- ``PUT /boards/<serial>/name/<name>`` names a board, on any port, and answers with ``{}``.
+- ``DELETE /boards/<serial>/name`` forgets this name and answers with ``{}``.
 
 Errors answer with ``{"error": "..."}``. Any other GET is a file of the web UI, built from ``web/``.
 """
@@ -19,7 +21,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Final
 from urllib.parse import unquote, urlsplit
 
-from zephyr_boardfarm.domain.board import Board, BoardId, TagStoreError, UnknownBoardError
+from zephyr_boardfarm.domain.board import Board, BoardId, BoardStoreError, UnknownBoardError
 from zephyr_boardfarm.domain.usb import UsbError, UsbPort
 
 if TYPE_CHECKING:
@@ -81,7 +83,7 @@ class _Handler(BaseHTTPRequestHandler):
             self._send(HTTPStatus.NOT_FOUND, {"error": str(exc)})
         except ValueError as exc:
             self._send(HTTPStatus.BAD_REQUEST, {"error": str(exc)})
-        except (UsbError, TagStoreError) as exc:
+        except (UsbError, BoardStoreError) as exc:
             self._send(HTTPStatus.SERVICE_UNAVAILABLE, {"error": str(exc)})
 
     def _route(self) -> object:
@@ -99,6 +101,12 @@ class _Handler(BaseHTTPRequestHandler):
                 return _to_json(self._inventory.board(board_id))
             case "DELETE", ["boards", serial, hub, port, "tags", tag]:
                 self._inventory.remove_tag(_board_id(serial, hub, port), tag)
+                return {}
+            case "PUT", ["boards", serial, "name", name]:
+                self._inventory.set_name(serial, name)
+                return {}
+            case "DELETE", ["boards", serial, "name"]:
+                self._inventory.remove_name(serial)
                 return {}
             case "GET", _:
                 return self._ui_file("/".join(path) or "index.html")
@@ -131,4 +139,10 @@ def _board_id(serial: str, hub: str, port: str) -> BoardId:
 
 
 def _to_json(board: Board) -> dict[str, object]:
-    return {**asdict(board.id), "model": board.model, "product": board.product, "tags": list(board.tags)}
+    return {
+        **asdict(board.id),
+        "name": board.name,
+        "model": board.model,
+        "product": board.product,
+        "tags": list(board.tags),
+    }

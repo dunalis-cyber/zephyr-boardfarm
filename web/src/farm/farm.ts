@@ -21,6 +21,8 @@ export interface PortStatus {
 export interface Board {
   serial: string;
   port: Port;
+  /** Name given by the user. Belongs to the serial number, whatever the port. */
+  name: string | null;
   /** Zephyr board name, or the raw disk label of a board not known yet. Null when it cannot be told. */
   model: string | null;
   /** Null when the board is not detected on that port. */
@@ -31,6 +33,9 @@ export interface Board {
 export const portKey = (port: Port): string => `${port.hub}/${port.number}`;
 
 export const boardKey = (board: Board): string => `${board.serial}@${portKey(board.port)}`;
+
+/** The best name there is for a board. */
+export const boardTitle = (board: Board): string => board.name ?? board.model ?? board.product ?? "Not detected";
 
 /** Ports by physical hub, each in port order. Cascaded hubs come after their parent. */
 export function groupByHub(statuses: PortStatus[]): [string, PortStatus[]][] {
@@ -46,6 +51,10 @@ export function groupByHub(statuses: PortStatus[]): [string, PortStatus[]][] {
 
 export function boardPath(board: Board): string {
   return ["", "boards", board.serial, board.port.hub, board.port.number].map(encodeURIComponent).join("/");
+}
+
+export function namePath(board: Board, name?: string): string {
+  return ["", "boards", board.serial, "name", ...(name === undefined ? [] : [name])].map(encodeURIComponent).join("/");
 }
 
 export function tagPath(board: Board, tag: string): string {

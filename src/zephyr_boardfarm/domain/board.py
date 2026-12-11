@@ -9,6 +9,7 @@ if TYPE_CHECKING:
 
     from zephyr_boardfarm.domain.usb import UsbPort
 
+NAME_MAX_LENGTH: Final[int] = 64
 TAG_PATTERN: Final[re.Pattern[str]] = re.compile(r"[A-Za-z0-9][A-Za-z0-9_.-]{0,63}")
 
 # Zephyr board name by label of the disk the on-board probe exposes. Add boards once seen on real hardware.
@@ -19,8 +20,27 @@ class UnknownBoardError(Exception):
     """A serial number and port matching no board, plugged in or tagged."""
 
 
-class TagStoreError(Exception):
-    """Tags that cannot be read or saved."""
+class BoardStoreError(Exception):
+    """Names and tags that cannot be read or saved."""
+
+
+def check_name(name: str) -> None:
+    """Reject a malformed board name.
+
+    Args:
+        name: Name to check: printable text, 64 characters at most, without spaces around.
+
+    Raises:
+        ValueError: If the name is malformed.
+
+    Example:
+        >>> check_name("Crypto bench 1")
+        >>> check_name("")
+        Traceback (most recent call last):
+        ValueError: a board name must be 1 to 64 printable characters, without spaces around
+    """
+    if not name or len(name) > NAME_MAX_LENGTH or not name.isprintable() or name != name.strip():
+        raise ValueError(f"a board name must be 1 to {NAME_MAX_LENGTH} printable characters, without spaces around")
 
 
 def check_tag(tag: str) -> None:
@@ -88,9 +108,11 @@ class Board:
         product: Product name of the probe, None when the board is not detected on that port.
         tags: What is known about the board on that port, in alphabetical order.
         model: Model of the board, see ``model_of``. None when it is not detected or cannot be told.
+        name: Name given to the board, None by default. Belongs to the serial number: the same on every port.
     """
 
     id: BoardId
     product: str | None
     tags: "Sequence[str]"
     model: str | None = None
+    name: str | None = None

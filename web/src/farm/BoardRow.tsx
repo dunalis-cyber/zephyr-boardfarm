@@ -1,7 +1,8 @@
+import { EditableText } from "../components/EditableText.tsx";
 import { TagList } from "../components/TagList.tsx";
-import { addTag, changeTag, removeTag } from "./api.ts";
+import { addTag, changeTag, removeTag, renameBoard } from "./api.ts";
 import styles from "./BoardRow.module.css";
-import { type Board, portKey } from "./farm.ts";
+import { type Board, boardTitle, portKey } from "./farm.ts";
 import { PortAddress } from "./PortAddress.tsx";
 
 interface BoardRowProps {
@@ -13,6 +14,8 @@ interface BoardRowProps {
 
 /** A board in a list: where it is, what it is, and its tags. */
 export function BoardRow({ board, selected, onChange }: BoardRowProps) {
+  const title = boardTitle(board);
+  const details = [board.model, board.product ?? "Not detected"].filter((detail) => detail && detail !== title);
   return (
     <li
       className={styles.row}
@@ -22,9 +25,16 @@ export function BoardRow({ board, selected, onChange }: BoardRowProps) {
     >
       <PortAddress port={board.port} highlighted={selected} />
       <div>
-        <p className={styles.name}>{board.model ?? board.product ?? "Not detected"}</p>
+        <EditableText
+          label="board name"
+          value={board.name ?? ""}
+          placeholder={board.model ?? "Board name"}
+          onSave={(name) => renameBoard(board, name).then(onChange)}
+        >
+          <p className={styles.name}>{title}</p>
+        </EditableText>
         <p className={styles.probe}>
-          {board.model && `${board.product} `}
+          {details.map((detail) => `${detail} `)}
           <span className="mono">{board.serial}</span>
         </p>
       </div>

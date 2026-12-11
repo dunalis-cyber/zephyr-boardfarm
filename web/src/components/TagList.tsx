@@ -1,10 +1,11 @@
-import { type FormEvent, useState } from "react";
+import { useState } from "react";
 
 import { useAction } from "../hooks/useAction.ts";
 import { Alert } from "./Alert.tsx";
 import { Button } from "./Button.tsx";
 import { Tag } from "./Tag.tsx";
 import styles from "./TagList.module.css";
+import { TextForm } from "./TextForm.tsx";
 
 interface TagListProps {
   tags: string[];
@@ -15,28 +16,21 @@ interface TagListProps {
   placeholder?: string;
 }
 
-/** A tag being typed, and the tag it replaces if any. */
-interface Draft {
-  text: string;
-  replaces: string | null;
-}
+/** What the form is open for: a new tag, or the tag it replaces. */
+type Editing = { replaces: string | null };
 
 /** Tags that can be added, changed and removed in place. */
 export function TagList({ tags, onAdd, onChange, onRemove, placeholder }: TagListProps) {
-  const [draft, setDraft] = useState<Draft | null>(null);
+  const [editing, setEditing] = useState<Editing | null>(null);
   const { busy, error, run, clearError } = useAction();
 
-  const edit = (next: Draft | null) => {
-    setDraft(next);
+  const edit = (next: Editing | null) => {
+    setEditing(next);
     clearError();
   };
 
-  const save = async (event: FormEvent) => {
-    event.preventDefault();
-    if (!draft) return;
-    const text = draft.text.trim();
-    const { replaces } = draft;
-    if (await run(() => (replaces === null ? onAdd(text) : onChange(replaces, text)))) setDraft(null);
+  const save = async (text: string, { replaces }: Editing) => {
+    if (await run(() => (replaces === null ? onAdd(text) : onChange(replaces, text)))) setEditing(null);
   };
 
   return (
@@ -46,32 +40,23 @@ export function TagList({ tags, onAdd, onChange, onRemove, placeholder }: TagLis
           key={tag}
           text={tag}
           disabled={busy}
-          onEdit={() => edit({ text: tag, replaces: tag })}
+          onEdit={() => edit({ replaces: tag })}
           onRemove={() => void run(() => onRemove(tag))}
         />
       ))}
-      {draft ? (
-        <form
-          className={styles.form}
-          onSubmit={(event) => void save(event)}
-          onKeyDown={(event) => event.key === "Escape" && edit(null)}
-        >
-          <input
-            aria-label="Tag"
-            placeholder={placeholder}
-            value={draft.text}
-            autoFocus
-            required
-            maxLength={64}
-            onChange={(event) => setDraft({ ...draft, text: event.target.value })}
-          />
-          <Button type="submit" variant="primary" disabled={busy}>
-            Save
-          </Button>
-          <Button onClick={() => edit(null)}>Cancel</Button>
-        </form>
+      {editing ? (
+        <TextForm
+          key={editing.replaces}
+          label="Tag"
+          initial={editing.replaces ?? ""}
+          placeholder={placeholder}
+          required
+          busy={busy}
+          onSubmit={(text) => void save(text, editing)}
+          onCancel={() => edit(null)}
+        />
       ) : (
-        <Button icon="plus" onClick={() => edit({ text: "", replaces: null })}>
+        <Button icon="plus" onClick={() => edit({ replaces: null })}>
           Add tag
         </Button>
       )}
