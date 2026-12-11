@@ -1,0 +1,14 @@
+# zephyr-boardfarm: let the plugdev group switch port power on the board farm hub.
+#
+# Grants write access to <hub>:1.0/<hub>-portN/disable on the RSHTECH RSH-ST10C-6 only.
+# The Realtek chip ids alone (0bda:5411 etc.) are shared by docks and monitors, so the match
+# also requires the top hub's manufacturer string. ATTRS walks up the parents: the cascaded
+# RTS5411 hubs inside the RSHTECH qualify through their TerraMaster ancestor, both on the
+# USB 2 side (5423) and the USB 3 side (0423). VBUS only drops when a port is switched off on both.
+# Matching on the interface "bind" event guarantees the hub driver has created the *-portN dirs.
+#
+# Another RSHTECH hub on the same host would match too; pin KERNELS=="3-6*" if that matters.
+# Install instructions in README.md.
+ACTION=="bind", SUBSYSTEM=="usb", ENV{DEVTYPE}=="usb_interface", DRIVER=="hub", \
+  ATTRS{idVendor}=="0bda", ATTRS{idProduct}=="5423|0423", ATTRS{manufacturer}=="TerraMaster", \
+  RUN+="/bin/sh -c 'chgrp plugdev /sys%p/*-port*/disable && chmod g+w /sys%p/*-port*/disable'"

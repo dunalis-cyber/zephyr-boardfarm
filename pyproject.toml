@@ -41,6 +41,8 @@ explicit_package_bases = true
 [tool.pytest.ini_options]
 testpaths = ["tests", "src"]
 addopts = "--doctest-modules"
+pythonpath = ["."]
+consider_namespace_packages = true
 
 [tool.uv.build-backend]
 namespace = true
