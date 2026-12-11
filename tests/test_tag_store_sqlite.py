@@ -15,17 +15,14 @@ def test_tags_survive_a_restart(tmp_path: Path) -> None:
     path = tmp_path / "missing" / "boards.db"
     store = SqliteTagStore(path)
     assert store.all() == {}
-    store.set(HERE, "stsafe", "a110")
-    store.set(HERE, "stsafe", "a120")
-    store.set(HERE, "model", "stm32h573i_dk")
-    store.set(THERE, "stsafe", "a100")
-    store.set(OTHER_HUB, "stsafe", "a200")
-    store.remove(THERE, "stsafe")
-    store.remove(THERE, "never-set")
-    assert SqliteTagStore(path).all() == {
-        HERE: {"model": "stm32h573i_dk", "stsafe": "a120"},
-        OTHER_HUB: {"stsafe": "a200"},
-    }
+    store.add(HERE, "stm32h573i_dk")
+    store.add(HERE, "STSAFE-A120")
+    store.add(HERE, "STSAFE-A120")
+    store.add(THERE, "STSAFE-A120")
+    store.add(OTHER_HUB, "STSAFE-A110")
+    store.remove(THERE, "STSAFE-A120")
+    store.remove(THERE, "never-added")
+    assert SqliteTagStore(path).all() == {HERE: ["STSAFE-A120", "stm32h573i_dk"], OTHER_HUB: ["STSAFE-A110"]}
 
 
 def test_unreadable_file_is_an_error(tmp_path: Path) -> None:

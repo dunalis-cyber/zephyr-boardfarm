@@ -2,17 +2,18 @@ from zephyr_boardfarm.domain.board import Board, BoardId, UnknownBoardError
 
 
 class FakeTagStore:
-    def __init__(self, tags: dict[BoardId, dict[str, str]] | None = None) -> None:
-        self.tags: dict[BoardId, dict[str, str]] = tags or {}
+    def __init__(self, tags: dict[BoardId, list[str]] | None = None) -> None:
+        self.tags: dict[BoardId, list[str]] = tags or {}
 
-    def all(self) -> dict[BoardId, dict[str, str]]:
-        return {board_id: dict(tags) for board_id, tags in self.tags.items()}
+    def all(self) -> dict[BoardId, list[str]]:
+        return {board_id: sorted(tags) for board_id, tags in self.tags.items()}
 
-    def set(self, board_id: BoardId, name: str, value: str) -> None:
-        self.tags.setdefault(board_id, {})[name] = value
+    def add(self, board_id: BoardId, tag: str) -> None:
+        if tag not in self.tags.setdefault(board_id, []):
+            self.tags[board_id].append(tag)
 
-    def remove(self, board_id: BoardId, name: str) -> None:
-        self.tags.get(board_id, {}).pop(name, None)
+    def remove(self, board_id: BoardId, tag: str) -> None:
+        self.tags[board_id] = [kept for kept in self.tags.get(board_id, []) if kept != tag]
 
 
 class StubBoardInventory:
@@ -34,8 +35,8 @@ class StubBoardInventory:
                 return board
         raise UnknownBoardError("unknown")
 
-    def set_tag(self, board_id: BoardId, name: str, value: str) -> None:
-        self.changes.append(("set", self.board(board_id).id, name, value))
+    def add_tag(self, board_id: BoardId, tag: str) -> None:
+        self.changes.append(("add", self.board(board_id).id, tag))
 
-    def remove_tag(self, board_id: BoardId, name: str) -> None:
-        self.changes.append(("remove", self.board(board_id).id, name))
+    def remove_tag(self, board_id: BoardId, tag: str) -> None:
+        self.changes.append(("remove", self.board(board_id).id, tag))

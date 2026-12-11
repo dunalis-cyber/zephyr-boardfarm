@@ -13,13 +13,12 @@ if TYPE_CHECKING:
     from pathlib import Path
 
 SCHEMA: Final[str] = """
-CREATE TABLE IF NOT EXISTS tag (
+CREATE TABLE IF NOT EXISTS board_tag (
     serial TEXT NOT NULL,
     hub TEXT NOT NULL,
     port INTEGER NOT NULL,
-    name TEXT NOT NULL,
-    value TEXT NOT NULL,
-    PRIMARY KEY (serial, hub, port, name)
+    tag TEXT NOT NULL,
+    PRIMARY KEY (serial, hub, port, tag)
 )
 """
 
@@ -36,29 +35,29 @@ class SqliteTagStore(TagStore):
         self._path: Path = path
 
     @override
-    def all(self) -> dict[BoardId, dict[str, str]]:
-        tags: dict[BoardId, dict[str, str]] = {}
+    def all(self) -> dict[BoardId, list[str]]:
+        tags: dict[BoardId, list[str]] = {}
         with self._transaction() as connection:
-            for serial, hub, port, name, value in connection.execute(
-                "SELECT serial, hub, port, name, value FROM tag ORDER BY serial, hub, port, name"
+            for serial, hub, port, tag in connection.execute(
+                "SELECT serial, hub, port, tag FROM board_tag ORDER BY serial, hub, port, tag"
             ):
-                tags.setdefault(BoardId(serial, UsbPort(hub, port)), {})[name] = value
+                tags.setdefault(BoardId(serial, UsbPort(hub, port)), []).append(tag)
         return tags
 
     @override
-    def set(self, board_id: BoardId, name: str, value: str) -> None:
+    def add(self, board_id: BoardId, tag: str) -> None:
         with self._transaction() as connection:
             connection.execute(
-                "INSERT OR REPLACE INTO tag (serial, hub, port, name, value) VALUES (?, ?, ?, ?, ?)",
-                (board_id.serial, board_id.port.hub, board_id.port.number, name, value),
+                "INSERT OR IGNORE INTO board_tag (serial, hub, port, tag) VALUES (?, ?, ?, ?)",
+                (board_id.serial, board_id.port.hub, board_id.port.number, tag),
             )
 
     @override
-    def remove(self, board_id: BoardId, name: str) -> None:
+    def remove(self, board_id: BoardId, tag: str) -> None:
         with self._transaction() as connection:
             connection.execute(
-                "DELETE FROM tag WHERE serial = ? AND hub = ? AND port = ? AND name = ?",
-                (board_id.serial, board_id.port.hub, board_id.port.number, name),
+                "DELETE FROM board_tag WHERE serial = ? AND hub = ? AND port = ? AND tag = ?",
+                (board_id.serial, board_id.port.hub, board_id.port.number, tag),
             )
 
     @contextmanager

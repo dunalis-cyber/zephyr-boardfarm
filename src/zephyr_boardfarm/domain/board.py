@@ -5,12 +5,11 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING, Final
 
 if TYPE_CHECKING:
-    from collections.abc import Mapping
+    from collections.abc import Sequence
 
     from zephyr_boardfarm.domain.usb import UsbPort
 
-TAG_NAME_PATTERN: Final[re.Pattern[str]] = re.compile(r"[a-z0-9][a-z0-9_.-]{0,63}")
-TAG_VALUE_MAX_LENGTH: Final[int] = 256
+TAG_PATTERN: Final[re.Pattern[str]] = re.compile(r"[A-Za-z0-9][A-Za-z0-9_.-]{0,63}")
 
 
 class UnknownBoardError(Exception):
@@ -21,26 +20,23 @@ class TagStoreError(Exception):
     """Tags that cannot be read or saved."""
 
 
-def check_tag(name: str, value: str) -> None:
+def check_tag(tag: str) -> None:
     """Reject a malformed tag.
 
     Args:
-        name: Tag name: lowercase letters, digits, ``_``, ``.`` and ``-``, 64 characters at most.
-        value: Tag value: printable text, possibly empty, 256 characters at most.
+        tag: Tag to check: letters, digits, ``_``, ``.`` and ``-``, 64 characters at most.
 
     Raises:
-        ValueError: If the name or the value is malformed.
+        ValueError: If the tag is malformed.
 
     Example:
-        >>> check_tag("stsafe", "a120")
-        >>> check_tag("ST SAFE", "")
+        >>> check_tag("STSAFE-A120")
+        >>> check_tag("STSAFE A120")
         Traceback (most recent call last):
-        ValueError: invalid tag name 'ST SAFE', expected e.g. 'stsafe'
+        ValueError: invalid tag 'STSAFE A120', expected e.g. 'STSAFE-A120'
     """
-    if not TAG_NAME_PATTERN.fullmatch(name):
-        raise ValueError(f"invalid tag name {name!r}, expected e.g. 'stsafe'")
-    if len(value) > TAG_VALUE_MAX_LENGTH or not value.isprintable():
-        raise ValueError(f"tag value must be printable and at most {TAG_VALUE_MAX_LENGTH} characters long")
+    if not TAG_PATTERN.fullmatch(tag):
+        raise ValueError(f"invalid tag {tag!r}, expected e.g. 'STSAFE-A120'")
 
 
 @dataclass(frozen=True)
@@ -67,9 +63,9 @@ class Board:
     Attributes:
         id: Which board, and where.
         product: Product name of the probe, None when the board is not detected on that port.
-        tags: What is known about the board on that port, by tag name.
+        tags: What is known about the board on that port, in alphabetical order.
     """
 
     id: BoardId
     product: str | None
-    tags: "Mapping[str, str]"
+    tags: "Sequence[str]"

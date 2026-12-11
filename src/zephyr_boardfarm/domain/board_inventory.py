@@ -29,12 +29,12 @@ class BoardInventoryService(BoardInventory):
 
     @override
     def boards(self) -> list[Board]:
-        tags: dict[BoardId, dict[str, str]] = self._store.all()
+        tags: dict[BoardId, list[str]] = self._store.all()
         found: list[Board] = []
         for status in self._usb.statuses(self._hub):
             if status.device is not None and status.device.serial:
                 board_id: BoardId = BoardId(status.device.serial, status.port)
-                found.append(Board(board_id, status.device.product, tags.pop(board_id, {})))
+                found.append(Board(board_id, status.device.product, tags.pop(board_id, [])))
         return found + [Board(board_id, None, board_tags) for board_id, board_tags in tags.items()]
 
     @override
@@ -45,10 +45,10 @@ class BoardInventoryService(BoardInventory):
         raise UnknownBoardError(f"no board {board_id}")
 
     @override
-    def set_tag(self, board_id: BoardId, name: str, value: str) -> None:
-        check_tag(name, value)
-        self._store.set(self.board(board_id).id, name, value)
+    def add_tag(self, board_id: BoardId, tag: str) -> None:
+        check_tag(tag)
+        self._store.add(self.board(board_id).id, tag)
 
     @override
-    def remove_tag(self, board_id: BoardId, name: str) -> None:
-        self._store.remove(self.board(board_id).id, name)
+    def remove_tag(self, board_id: BoardId, tag: str) -> None:
+        self._store.remove(self.board(board_id).id, tag)

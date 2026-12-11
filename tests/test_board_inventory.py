@@ -22,48 +22,46 @@ def service(store: FakeTagStore) -> BoardInventoryService:
 
 
 def test_boards_are_plugged_devices_with_a_serial_then_undetected_tagged_ones() -> None:
-    store = FakeTagStore({PLUGGED: {"stsafe": "a120"}, MOVED: {"stsafe": "a110"}})
+    store = FakeTagStore({PLUGGED: ["STSAFE-A120"], MOVED: ["STSAFE-A110"]})
     assert service(store).boards() == [
-        Board(PLUGGED, "STLINK-V3", {"stsafe": "a120"}),
-        Board(MOVED, None, {"stsafe": "a110"}),
+        Board(PLUGGED, "STLINK-V3", ["STSAFE-A120"]),
+        Board(MOVED, None, ["STSAFE-A110"]),
     ]
 
 
 def test_tags_do_not_follow_a_board_to_another_port() -> None:
-    inventory = service(FakeTagStore({MOVED: {"stsafe": "a110"}}))
-    assert inventory.board(PLUGGED).tags == {}
-    assert inventory.board(MOVED).tags == {"stsafe": "a110"}
+    inventory = service(FakeTagStore({MOVED: ["STSAFE-A110"]}))
+    assert inventory.board(PLUGGED).tags == []
+    assert inventory.board(MOVED).tags == ["STSAFE-A110"]
 
 
-def test_tag_is_added_changed_and_removed() -> None:
+def test_tag_is_added_once_and_removed() -> None:
     inventory = service(FakeTagStore())
-    inventory.set_tag(PLUGGED, "stsafe", "a110")
-    inventory.set_tag(PLUGGED, "stsafe", "a120")
-    assert inventory.board(PLUGGED).tags == {"stsafe": "a120"}
-    inventory.remove_tag(PLUGGED, "stsafe")
-    assert inventory.board(PLUGGED).tags == {}
+    inventory.add_tag(PLUGGED, "STSAFE-A120")
+    inventory.add_tag(PLUGGED, "STSAFE-A120")
+    assert inventory.board(PLUGGED).tags == ["STSAFE-A120"]
+    inventory.remove_tag(PLUGGED, "STSAFE-A120")
+    assert inventory.board(PLUGGED).tags == []
 
 
 def test_undetected_board_can_still_be_tagged() -> None:
-    store = FakeTagStore({MOVED: {"model": "frdm_mcxn947"}})
-    service(store).set_tag(MOVED, "probe", "jlink")
-    assert store.tags[MOVED] == {"model": "frdm_mcxn947", "probe": "jlink"}
+    store = FakeTagStore({MOVED: ["frdm_mcxn947"]})
+    service(store).add_tag(MOVED, "jlink")
+    assert store.tags[MOVED] == ["frdm_mcxn947", "jlink"]
 
 
 def test_unknown_board_cannot_be_tagged() -> None:
     store = FakeTagStore()
     with pytest.raises(UnknownBoardError):
-        service(store).set_tag(TYPO, "stsafe", "")
+        service(store).add_tag(TYPO, "STSAFE-A120")
     with pytest.raises(UnknownBoardError):
-        service(store).remove_tag(TYPO, "stsafe")
+        service(store).remove_tag(TYPO, "STSAFE-A120")
     assert store.tags == {}
 
 
-@pytest.mark.parametrize(
-    ("name", "value"), [("", ""), ("ST SAFE", ""), ("a" * 65, ""), ("ok", "a\nb"), ("ok", "a" * 257)]
-)
-def test_malformed_tag_is_rejected(name: str, value: str) -> None:
+@pytest.mark.parametrize("tag", ["", "STSAFE A120", "-a", "a/b", "a\n", "é", "a" * 65])
+def test_malformed_tag_is_rejected(tag: str) -> None:
     store = FakeTagStore()
     with pytest.raises(ValueError):
-        service(store).set_tag(PLUGGED, name, value)
+        service(store).add_tag(PLUGGED, tag)
     assert store.tags == {}

@@ -9,33 +9,32 @@ if TYPE_CHECKING:
 class TagStore(Protocol):
     """Keeps the tags of every board. Each change is atomic and durable."""
 
-    def all(self) -> "dict[BoardId, dict[str, str]]":
-        """Read the tags of every tagged board, by tag name.
+    def all(self) -> "dict[BoardId, list[str]]":
+        """Read the tags of every tagged board, in alphabetical order.
 
         Raises:
             TagStoreError: If the tags cannot be read.
         """
         ...
 
-    def set(self, board_id: "BoardId", name: str, value: str) -> None:
-        """Add a tag to a board, or change its value.
+    def add(self, board_id: "BoardId", tag: str) -> None:
+        """Add a tag to a board. Does nothing when the board already has it.
 
         Args:
             board_id: Board, at the port it is plugged into.
-            name: Tag name.
-            value: New value.
+            tag: Tag to add.
 
         Raises:
             TagStoreError: If the tag cannot be saved.
         """
         ...
 
-    def remove(self, board_id: "BoardId", name: str) -> None:
+    def remove(self, board_id: "BoardId", tag: str) -> None:
         """Remove a tag from a board. Does nothing when the board does not have it.
 
         Args:
             board_id: Board, at the port it is plugged into.
-            name: Tag name.
+            tag: Tag to remove.
 
         Raises:
             TagStoreError: If the change cannot be saved.
@@ -64,13 +63,12 @@ class BoardInventory(Protocol):
         """
         ...
 
-    def set_tag(self, board_id: "BoardId", name: str, value: str) -> None:
-        """Add a tag to a board, or change its value.
+    def add_tag(self, board_id: "BoardId", tag: str) -> None:
+        """Add a tag to a board. Does nothing when the board already has it.
 
         Args:
             board_id: Board, at the port it is plugged into.
-            name: Tag name.
-            value: New value.
+            tag: Tag to add.
 
         Raises:
             UnknownBoardError: If the board is neither plugged into that port nor tagged on it.
@@ -78,12 +76,12 @@ class BoardInventory(Protocol):
         """
         ...
 
-    def remove_tag(self, board_id: "BoardId", name: str) -> None:
+    def remove_tag(self, board_id: "BoardId", tag: str) -> None:
         """Remove a tag from a board. Does nothing when the board does not have it.
 
         Args:
             board_id: Board, at the port it is plugged into.
-            name: Tag name.
+            tag: Tag to remove.
 
         Raises:
             UnknownBoardError: If the board is neither plugged into that port nor tagged on it.

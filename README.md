@@ -40,7 +40,8 @@ data lines but not the power. Plug boards into the seven 5 Gbps ports.
 
 ## Boards and tags
 
-Tags describe what USB cannot tell about a board: its model, an extension module, a probe.
+Tags are plain labels such as `STSAFE-A120`. They describe what USB cannot tell about a board:
+its model, an extension module, a probe.
 They belong to a board at a given place: the serial number of its debug probe, and the hub
 and port it is plugged into. On another port, the same board has its own tags. The HTTP API
 shows and edits them:
@@ -49,8 +50,8 @@ shows and edits them:
 boardfarm serve 3-6  # hub boards are plugged into; also: --port, --db
 
 curl localhost:8080/boards
-curl -X PUT localhost:8080/boards/<serial>/3-6.3/2/tags/stsafe -d '{"value": "a120"}'  # add or change
-curl -X DELETE localhost:8080/boards/<serial>/3-6.3/2/tags/stsafe
+curl -X PUT localhost:8080/boards/<serial>/3-6.3/2/tags/STSAFE-A120
+curl -X DELETE localhost:8080/boards/<serial>/3-6.3/2/tags/STSAFE-A120
 ```
 
 The API has no authentication and only answers on the machine it runs on. Tags are kept in

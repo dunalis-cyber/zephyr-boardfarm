@@ -2,9 +2,8 @@
 
 - ``GET /boards`` lists the boards.
 - ``GET /boards/<serial>/<hub>/<port>`` shows a board.
-- ``PUT /boards/<serial>/<hub>/<port>/tags/<name>`` adds or changes a tag, with a body like
-  ``{"value": "a120"}``, and answers with the updated board.
-- ``DELETE /boards/<serial>/<hub>/<port>/tags/<name>`` removes a tag and answers with ``{}``.
+- ``PUT /boards/<serial>/<hub>/<port>/tags/<tag>`` adds a tag and answers with the updated board.
+- ``DELETE /boards/<serial>/<hub>/<port>/tags/<tag>`` removes a tag and answers with ``{}``.
 
 Errors answer with ``{"error": "..."}``.
 """
@@ -28,7 +27,6 @@ if TYPE_CHECKING:
 
 # There is no authentication: only this machine may connect.
 HOST: Final[str] = "127.0.0.1"
-MAX_BODY_BYTES: Final[int] = 4096
 
 
 def create_server(inventory: "BoardInventory", port: int) -> ThreadingHTTPServer:
@@ -77,25 +75,15 @@ class _Handler(BaseHTTPRequestHandler):
                 return [_to_json(board) for board in self._inventory.boards()]
             case "GET", ["boards", serial, hub, port]:
                 return _to_json(self._inventory.board(_board_id(serial, hub, port)))
-            case "PUT", ["boards", serial, hub, port, "tags", name]:
+            case "PUT", ["boards", serial, hub, port, "tags", tag]:
                 board_id: BoardId = _board_id(serial, hub, port)
-                self._inventory.set_tag(board_id, name, self._read_value())
+                self._inventory.add_tag(board_id, tag)
                 return _to_json(self._inventory.board(board_id))
-            case "DELETE", ["boards", serial, hub, port, "tags", name]:
-                self._inventory.remove_tag(_board_id(serial, hub, port), name)
+            case "DELETE", ["boards", serial, hub, port, "tags", tag]:
+                self._inventory.remove_tag(_board_id(serial, hub, port), tag)
                 return {}
             case _:
                 raise LookupError("no such resource")
-
-    def _read_value(self) -> str:
-        length: int = int(self.headers.get("Content-Length", "0"))
-        if not 0 < length <= MAX_BODY_BYTES:
-            raise ValueError(f"expected a body of 1 to {MAX_BODY_BYTES} bytes")
-        match json.loads(self.rfile.read(length)):
-            case {"value": str() as value}:
-                return value
-            case _:
-                raise ValueError('expected a body like {"value": "a120"}')
 
     def _send(self, status: HTTPStatus, body: object) -> None:
         data: bytes = json.dumps(body).encode()
@@ -111,4 +99,4 @@ def _board_id(serial: str, hub: str, port: str) -> BoardId:
 
 
 def _to_json(board: Board) -> dict[str, object]:
-    return {**asdict(board.id), "product": board.product, "tags": dict(board.tags)}
+    return {**asdict(board.id), "product": board.product, "tags": list(board.tags)}
