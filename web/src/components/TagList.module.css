@@ -1,0 +1,25 @@
+.list,
+.form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+/* Without any tag, the icon of the button lines up with the tags of other lists. */
+.list > button:first-child {
+  margin-left: -8px;
+}
+
+.form input {
+  width: 192px;
+  height: 32px;
+  padding: 0 8px;
+  border: 1px solid light-dark(#8f8f94, #6a6a70);
+  border-radius: 8px;
+  background: var(--page);
+}
+
+.form input::placeholder {
+  color: var(--text-3);
+}

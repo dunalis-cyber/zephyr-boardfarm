@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 
+import { errorMessage } from "../hooks/useAction.ts";
 import { type Farm, loadFarm } from "./api.ts";
 
 const REFRESH_MS = 2000;
@@ -14,7 +15,7 @@ export function useFarm(): { farm: Farm | null; error: string | null; reload: ()
       setFarm(await loadFarm());
       setError(null);
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : String(cause));
+      setError(errorMessage(cause));
     }
   }, []);
 

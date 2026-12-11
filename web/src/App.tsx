@@ -1,9 +1,13 @@
 import { useState } from "react";
 
-import { BoardRow } from "./BoardRow.tsx";
-import { boardKey, portKey } from "./farm.ts";
-import { HubPanel } from "./HubPanel.tsx";
-import { useFarm } from "./useFarm.ts";
+import styles from "./App.module.css";
+import { Alert } from "./components/Alert.tsx";
+import { Section } from "./components/Section.tsx";
+import { StatusDot } from "./components/StatusDot.tsx";
+import { BoardRow } from "./farm/BoardRow.tsx";
+import { boardKey, portKey } from "./farm/farm.ts";
+import { HubPanel } from "./farm/HubPanel.tsx";
+import { useFarm } from "./farm/useFarm.ts";
 
 export function App() {
   const { farm, error, reload } = useFarm();
@@ -18,46 +22,41 @@ export function App() {
 
   return (
     <>
-      <header className="topbar">
-        <span className="wordmark">boardfarm</span>
-        <span className="live" data-ok={error === null}>
+      <header className={styles.topbar}>
+        <h1>boardfarm</h1>
+        <p>
+          <StatusDot tone={error === null ? "ok" : "error"} />
           {error === null ? "Live" : "Not up to date"}
-        </span>
+        </p>
       </header>
-      <main>
+      <main className={styles.main}>
         {error && (
-          <p className="banner" role="alert">
+          <Alert boxed>
             {farm ? "Showing the last known state: " : "Nothing to show: "}
             {error}
-          </p>
+          </Alert>
         )}
         {farm && (
           <>
-            <div className="heading">
-              <h1>USB hub</h1>
-              <p>
-                {used} of {farm.ports.length} ports in use
-              </p>
-            </div>
-            <HubPanel ports={farm.ports} selected={selected} onSelect={select} />
-            <div className="heading">
-              <h1>Boards</h1>
-              <p>Tags stay with a board on its port</p>
-            </div>
-            {farm.boards.length === 0 ? (
-              <p className="empty">No board detected. Plug a debug probe into the hub, it shows up here by itself</p>
-            ) : (
-              <ul className="boards">
-                {farm.boards.map((board) => (
-                  <BoardRow
-                    key={boardKey(board)}
-                    board={board}
-                    selected={selected === portKey(board.port)}
-                    onChange={reload}
-                  />
-                ))}
-              </ul>
-            )}
+            <Section title="USB hub" detail={`${used} of ${farm.ports.length} ports in use`}>
+              <HubPanel ports={farm.ports} selected={selected} onSelect={select} />
+            </Section>
+            <Section title="Boards" detail="Tags stay with a board on its port">
+              {farm.boards.length === 0 ? (
+                <p>No board detected. Plug a debug probe into the hub, it shows up here by itself</p>
+              ) : (
+                <ul className={styles.boards}>
+                  {farm.boards.map((board) => (
+                    <BoardRow
+                      key={boardKey(board)}
+                      board={board}
+                      selected={selected === portKey(board.port)}
+                      onChange={reload}
+                    />
+                  ))}
+                </ul>
+              )}
+            </Section>
           </>
         )}
       </main>

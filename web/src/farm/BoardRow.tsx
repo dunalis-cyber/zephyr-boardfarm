@@ -1,0 +1,40 @@
+import { TagList } from "../components/TagList.tsx";
+import { addTag, changeTag, removeTag } from "./api.ts";
+import styles from "./BoardRow.module.css";
+import { type Board, portKey } from "./farm.ts";
+import { PortAddress } from "./PortAddress.tsx";
+
+interface BoardRowProps {
+  board: Board;
+  selected: boolean;
+  /** Called once a change is saved, to reload the board. */
+  onChange: () => Promise<void>;
+}
+
+/** A board in a list: where it is, what it is, and its tags. */
+export function BoardRow({ board, selected, onChange }: BoardRowProps) {
+  return (
+    <li
+      className={styles.row}
+      id={portKey(board.port)}
+      data-selected={selected}
+      data-detected={board.product !== null}
+    >
+      <PortAddress port={board.port} highlighted={selected} />
+      <div>
+        <p className={styles.name}>{board.model ?? board.product ?? "Not detected"}</p>
+        <p className={styles.probe}>
+          {board.model && `${board.product} `}
+          <span className="mono">{board.serial}</span>
+        </p>
+      </div>
+      <TagList
+        tags={board.tags}
+        placeholder="STSAFE-A120"
+        onAdd={(tag) => addTag(board, tag).then(onChange)}
+        onChange={(from, to) => changeTag(board, from, to).then(onChange)}
+        onRemove={(tag) => removeTag(board, tag).then(onChange)}
+      />
+    </li>
+  );
+}

@@ -9,6 +9,8 @@ export default defineConfig({
     // Built into the Python package, which serves it.
     outDir: "../src/zephyr_boardfarm/adapters/http/static",
     emptyOutDir: true,
+    // Keeps light-dark() as written: its fallback ignores the color-scheme of the hub, always dark.
+    cssTarget: ["chrome123", "firefox120", "safari17.5"],
     // The server only allows its own files, not data: URLs.
     assetsInlineLimit: 0,
   },

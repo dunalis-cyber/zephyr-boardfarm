@@ -1,0 +1,20 @@
+.dot {
+  display: inline-block;
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 4px;
+}
+
+.ok {
+  background: var(--power);
+}
+
+.off {
+  background: var(--text-3);
+  opacity: 0.4;
+}
+
+.error {
+  background: var(--danger);
+}
