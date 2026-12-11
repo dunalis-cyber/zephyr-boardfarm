@@ -15,6 +15,29 @@ desk, structured enough to scale to a shared company lab.
   runners (`pyocd`, `openocd`, `jlink`, `stm32cubeprogrammer`, ...), not a
   parallel toolchain.
 
+## USB ports
+
+Boards are powered through a USB hub with per-port power switching, on Linux.
+Tested hub: RSHTECH RSH-ST10C-6.
+
+```sh
+boardfarm usb list 3-6       # ports of the hub at 3-6, power state, what is plugged in
+boardfarm usb cycle 3-6.3 2  # power hub 3-6.3 port 2 off then on (also: on, off)
+```
+
+The hub location is its name in `/sys/bus/usb/devices`. Switching needs write access to
+the hub ports, which [udev/90-boardfarm.rules](udev/90-boardfarm.rules) grants to the
+`plugdev` group, on the RSHTECH hub only:
+
+```sh
+sudo install -m 644 udev/90-boardfarm.rules /etc/udev/rules.d/
+sudo udevadm control --reload
+sudo udevadm trigger --action=bind --subsystem-match=usb
+```
+
+On the RSH-ST10C-6, the three 10 Gbps ports (hub `3-6` ports 1, 2 and 4 above) cut the
+data lines but not the power. Plug boards into the seven 5 Gbps ports.
+
 ## Development
 
 Requires Python 3.12+ and [uv](https://docs.astral.sh/uv/).

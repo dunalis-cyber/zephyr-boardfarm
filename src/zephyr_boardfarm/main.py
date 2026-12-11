@@ -4,6 +4,11 @@ import argparse
 from collections.abc import Sequence
 from importlib.metadata import version
 
+from zephyr_boardfarm.adapters.cli.usb import add_usb_arguments, run_usb
+from zephyr_boardfarm.adapters.clock import SystemClock
+from zephyr_boardfarm.adapters.usb.sysfs import SysfsUsbHub
+from zephyr_boardfarm.domain.usb_power import UsbPowerService
+
 
 def main(argv: Sequence[str] | None = None) -> int:
     """Run the ``boardfarm`` command line.
@@ -19,5 +24,9 @@ def main(argv: Sequence[str] | None = None) -> int:
         description="A lightweight board farm for Zephyr RTOS hardware.",
     )
     parser.add_argument("--version", action="version", version=f"%(prog)s {version('zephyr-boardfarm')}")
-    parser.parse_args(argv)
+    commands = parser.add_subparsers(dest="command")
+    add_usb_arguments(commands.add_parser("usb", help="show and switch USB hub ports"))
+    args: argparse.Namespace = parser.parse_args(argv)
+    if args.command == "usb":
+        return run_usb(args, UsbPowerService(SysfsUsbHub(), SystemClock()))
     return 0
