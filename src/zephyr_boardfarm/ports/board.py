@@ -4,6 +4,7 @@ from typing import TYPE_CHECKING, Protocol
 
 if TYPE_CHECKING:
     from zephyr_boardfarm.domain.board import Board, BoardId
+    from zephyr_boardfarm.domain.usb import PortStatus
 
 
 class TagStore(Protocol):
@@ -47,6 +48,10 @@ class BoardInventory(Protocol):
 
     Every method raises ``UsbError`` if the hub cannot be read and ``TagStoreError`` if the tags cannot.
     """
+
+    def ports(self) -> "list[PortStatus]":
+        """Read every port boards can be plugged into, empty ones included."""
+        ...
 
     def boards(self) -> "list[Board]":
         """List the boards plugged in, then those tagged on a port where they are not detected."""

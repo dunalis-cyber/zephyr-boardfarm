@@ -34,7 +34,9 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--version", action="version", version=f"%(prog)s {version('zephyr-boardfarm')}")
     commands = parser.add_subparsers(dest="command")
     add_usb_arguments(commands.add_parser("usb", help="show and switch USB hub ports"))
-    serve_parser: argparse.ArgumentParser = commands.add_parser("serve", help="serve the HTTP API on this machine")
+    serve_parser: argparse.ArgumentParser = commands.add_parser(
+        "serve", help="serve the web UI and its API on this machine"
+    )
     serve_parser.add_argument("hub", help="location of the hub boards are plugged into, e.g. 3-6")
     serve_parser.add_argument("--port", type=int, default=8080, help="TCP port (default: %(default)s)")
     serve_parser.add_argument("--db", type=Path, default=DEFAULT_DB, help="tag database (default: %(default)s)")

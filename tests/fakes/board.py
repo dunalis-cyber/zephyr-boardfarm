@@ -1,4 +1,5 @@
 from zephyr_boardfarm.domain.board import Board, BoardId, UnknownBoardError
+from zephyr_boardfarm.domain.usb import PortStatus
 
 
 class FakeTagStore:
@@ -23,6 +24,9 @@ class StubBoardInventory:
         self._boards: list[Board] = boards
         self._error: Exception | None = error
         self.changes: list[tuple[str | BoardId, ...]] = []
+
+    def ports(self) -> list[PortStatus]:
+        return [PortStatus(board.id.port, "on", None) for board in self.boards()]
 
     def boards(self) -> list[Board]:
         if self._error is not None:

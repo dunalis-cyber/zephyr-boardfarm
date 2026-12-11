@@ -29,6 +29,10 @@ def test_boards_are_plugged_devices_with_a_serial_then_undetected_tagged_ones() 
     ]
 
 
+def test_ports_include_empty_ones_and_devices_without_a_serial() -> None:
+    assert service(FakeTagStore()).ports() == STATUSES
+
+
 def test_tags_do_not_follow_a_board_to_another_port() -> None:
     inventory = service(FakeTagStore({MOVED: ["STSAFE-A110"]}))
     assert inventory.board(PLUGGED).tags == []

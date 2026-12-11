@@ -6,6 +6,7 @@ from zephyr_boardfarm.domain.board import Board, BoardId, UnknownBoardError, che
 from zephyr_boardfarm.ports.board import BoardInventory, TagStore
 
 if TYPE_CHECKING:
+    from zephyr_boardfarm.domain.usb import PortStatus
     from zephyr_boardfarm.ports.usb import UsbPower
 
 
@@ -28,10 +29,14 @@ class BoardInventoryService(BoardInventory):
         self._hub: str = hub
 
     @override
+    def ports(self) -> "list[PortStatus]":
+        return self._usb.statuses(self._hub)
+
+    @override
     def boards(self) -> list[Board]:
         tags: dict[BoardId, list[str]] = self._store.all()
         found: list[Board] = []
-        for status in self._usb.statuses(self._hub):
+        for status in self.ports():
             if status.device is not None and status.device.serial:
                 board_id: BoardId = BoardId(status.device.serial, status.port)
                 found.append(Board(board_id, status.device.product, tags.pop(board_id, [])))

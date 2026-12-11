@@ -3,6 +3,7 @@ import json
 import threading
 from collections.abc import Iterator
 from contextlib import contextmanager
+from pathlib import Path
 
 import pytest
 
@@ -22,8 +23,8 @@ BOARD_JSON = {
 
 
 @contextmanager
-def api(inventory: StubBoardInventory) -> Iterator[http.client.HTTPConnection]:
-    with create_server(inventory, 0) as server:
+def api(inventory: StubBoardInventory, ui: Path = Path("not-built")) -> Iterator[http.client.HTTPConnection]:
+    with create_server(inventory, 0, ui) as server:
         thread = threading.Thread(target=server.serve_forever, kwargs={"poll_interval": 0.01})
         thread.start()
         try:
@@ -69,3 +70,34 @@ def test_malformed_port_is_rejected(port: str) -> None:
 def test_unavailable_hardware_or_storage(error: Exception) -> None:
     with api(StubBoardInventory([], error)) as connection:
         assert call(connection, "GET", "/boards") == (503, {"error": str(error)})
+
+
+def test_ports_are_shown() -> None:
+    with api(StubBoardInventory([BOARD])) as connection:
+        expected = [{"port": {"hub": "3-6.3", "number": 2}, "power": "on", "device": None}]
+        assert call(connection, "GET", "/ports") == (200, expected)
+
+
+def test_ui_files_are_served_and_nothing_else(tmp_path: Path) -> None:
+    ui = tmp_path / "ui"
+    (ui / "assets").mkdir(parents=True)
+    (ui / "index.html").write_text("<p>farm</p>")
+    (ui / "assets" / "app.js").write_text("run()")
+    (tmp_path / "secret").write_text("secret")
+    with api(StubBoardInventory([BOARD]), ui) as connection:
+        for path, content_type, body in (
+            ("/", "text/html", b"<p>farm</p>"),
+            ("/assets/app.js", "text/javascript", b"run()"),
+        ):
+            connection.request("GET", path)
+            response = connection.getresponse()
+            assert (response.status, response.headers["Content-Type"], response.read()) == (200, content_type, body)
+        for path in ("/../secret", "/%2e%2e/secret", "/..%2fsecret", "//etc/passwd", "/%2fetc%2fpasswd", "/assets"):
+            assert call(connection, "GET", path)[0] == 404
+
+
+def test_missing_ui_says_how_to_build_it() -> None:
+    with api(StubBoardInventory([])) as connection:
+        status, body = call(connection, "GET", "/")
+    assert status == 404
+    assert "npm run build" in str(body)

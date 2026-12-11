@@ -49,6 +49,7 @@ shows and edits them:
 ```sh
 boardfarm serve 3-6  # hub boards are plugged into; also: --port, --db
 
+curl localhost:8080/ports   # every port, empty ones included
 curl localhost:8080/boards
 curl -X PUT localhost:8080/boards/<serial>/3-6.3/2/tags/STSAFE-A120
 curl -X DELETE localhost:8080/boards/<serial>/3-6.3/2/tags/STSAFE-A120
@@ -56,6 +57,20 @@ curl -X DELETE localhost:8080/boards/<serial>/3-6.3/2/tags/STSAFE-A120
 
 The API has no authentication and only answers on the machine it runs on. Tags are kept in
 `~/.local/state/boardfarm/boards.db`.
+
+## Web UI
+
+`boardfarm serve` also shows the hub, its boards and their tags on <http://localhost:8080>,
+refreshed every two seconds. The UI is written in React and has to be built once, which
+needs Node.js 22:
+
+```sh
+cd web
+npm ci
+npm run build  # into the Python package
+npm run dev    # or, to work on it: live reload, using the API on port 8080
+npm test
+```
 
 ## Development
 
