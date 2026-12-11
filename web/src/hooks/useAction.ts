@@ -1,6 +1,6 @@
 import { useState } from "react";
 
-export const errorMessage = (cause: unknown): string => (cause instanceof Error ? cause.message : String(cause));
+import { errorMessage } from "../errors.ts";
 
 /** Runs a change the user asked for, and tells whether it is running or why it failed. */
 export function useAction() {

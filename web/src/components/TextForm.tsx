@@ -21,7 +21,8 @@ export function TextForm({ label, initial = "", placeholder, required, busy, onS
   const [text, setText] = useState(initial);
   const submit = (event: FormEvent) => {
     event.preventDefault();
-    onSubmit(text.trim());
+    const trimmed = text.trim();
+    if (trimmed || !required) onSubmit(trimmed);
   };
   return (
     <form className={styles.form} onSubmit={submit} onKeyDown={(event) => event.key === "Escape" && onCancel()}>

@@ -24,8 +24,8 @@ def service(store: FakeBoardStore) -> BoardInventoryService:
 def test_boards_are_plugged_devices_with_a_serial_then_undetected_tagged_ones() -> None:
     store = FakeBoardStore({PLUGGED: ["STSAFE-A120"], MOVED: ["STSAFE-A110"]})
     assert service(store).boards() == [
-        Board(PLUGGED, "STLINK-V3", ["STSAFE-A120"], "stm32h573i_dk"),
-        Board(MOVED, None, ["STSAFE-A110"]),
+        Board(PLUGGED, None, "stm32h573i_dk", "STLINK-V3", ["STSAFE-A120"]),
+        Board(MOVED, None, None, None, ["STSAFE-A110"]),
     ]
 
 

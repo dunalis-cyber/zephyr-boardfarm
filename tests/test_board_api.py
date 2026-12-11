@@ -13,7 +13,7 @@ from zephyr_boardfarm.domain.board import Board, BoardId, BoardStoreError
 from zephyr_boardfarm.domain.usb import UsbError, UsbPort
 
 BOARD_ID = BoardId("42", UsbPort("3-6.3", 2))
-BOARD = Board(BOARD_ID, "STLINK-V3", ["STSAFE-A120"], "stm32h573i_dk", "Bench 1")
+BOARD = Board(BOARD_ID, "Bench 1", "stm32h573i_dk", "STLINK-V3", ["STSAFE-A120"])
 BOARD_JSON = {
     "serial": "42",
     "port": {"hub": "3-6.3", "number": 2},

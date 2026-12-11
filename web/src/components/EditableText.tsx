@@ -40,7 +40,7 @@ export function EditableText({ label, value, onSave, placeholder, children }: Ed
     );
   }
   return (
-    <>
+    <div className={styles.editing}>
       <TextForm
         label={label}
         initial={value}
@@ -50,6 +50,6 @@ export function EditableText({ label, value, onSave, placeholder, children }: Ed
         onCancel={close}
       />
       {error && <Alert>{error}</Alert>}
-    </>
+    </div>
   );
 }

@@ -1,4 +1,4 @@
-import { type Board, boardTitle, groupByHub, portKey, type PortStatus } from "./farm.ts";
+import { type Board, boardTitle, groupByHub, isDetected, portKey, type PortStatus } from "./farm.ts";
 import styles from "./HubPanel.module.css";
 import { PortSocket } from "./PortSocket.tsx";
 
@@ -13,9 +13,7 @@ interface HubPanelProps {
 
 /** A hub drawn as it is: one socket per port, grouped by cascaded hub. */
 export function HubPanel({ ports, boards, selected, onSelect }: HubPanelProps) {
-  const titles = new Map(
-    boards.filter((board) => board.product !== null).map((board) => [portKey(board.port), boardTitle(board)]),
-  );
+  const titles = new Map(boards.filter(isDetected).map((board) => [portKey(board.port), boardTitle(board)]));
   return (
     <div className={styles.hub}>
       {groupByHub(ports).map(([hub, group]) => (

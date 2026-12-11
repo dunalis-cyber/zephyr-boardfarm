@@ -1,8 +1,10 @@
+import { useEffect, useRef } from "react";
+
 import { EditableText } from "../components/EditableText.tsx";
 import { TagList } from "../components/TagList.tsx";
 import { addTag, changeTag, removeTag, renameBoard } from "./api.ts";
 import styles from "./BoardRow.module.css";
-import { type Board, boardTitle, portKey } from "./farm.ts";
+import { type Board, boardTitle, isDetected } from "./farm.ts";
 import { PortAddress } from "./PortAddress.tsx";
 
 interface BoardRowProps {
@@ -12,17 +14,17 @@ interface BoardRowProps {
   onChange: () => Promise<void>;
 }
 
-/** A board in a list: where it is, what it is, and its tags. */
+/** A board in a list: where it is, what it is, and its tags. Scrolls into view when selected. */
 export function BoardRow({ board, selected, onChange }: BoardRowProps) {
+  const row = useRef<HTMLLIElement>(null);
+  useEffect(() => {
+    if (selected) row.current?.scrollIntoView({ block: "nearest" });
+  }, [selected]);
+
   const title = boardTitle(board);
   const details = [board.model, board.product ?? "Not detected"].filter((detail) => detail && detail !== title);
   return (
-    <li
-      className={styles.row}
-      id={portKey(board.port)}
-      data-selected={selected}
-      data-detected={board.product !== null}
-    >
+    <li ref={row} className={styles.row} data-selected={selected} data-detected={isDetected(board)}>
       <PortAddress port={board.port} highlighted={selected} />
       <div>
         <EditableText

@@ -15,7 +15,10 @@
   --power: light-dark(#16a34a, #4cc38a);
   --danger: light-dark(#c52222, #f2777b);
   --ease: 150ms cubic-bezier(0.22, 1, 0.36, 1);
-  font: 400 14px/20px "Geist Variable", system-ui, sans-serif;
+  font:
+    400 14px/20px "Geist Variable",
+    system-ui,
+    sans-serif;
   color: var(--text);
   background: var(--page);
 }

@@ -2,6 +2,7 @@
 
 import argparse
 from collections.abc import Sequence
+from contextlib import suppress
 from importlib.metadata import version
 from pathlib import Path
 from typing import Final
@@ -53,8 +54,6 @@ def main(argv: Sequence[str] | None = None) -> int:
             parser.error(str(exc))
         with create_server(BoardInventoryService(usb, SqliteBoardStore(args.db), args.hub), args.port) as server:
             print(f"Serving on http://{server.server_name}:{server.server_port}")
-            try:
+            with suppress(KeyboardInterrupt):
                 server.serve_forever()
-            except KeyboardInterrupt:
-                pass
     return 0

@@ -49,6 +49,10 @@ def create_server(inventory: "BoardInventory", port: int, ui: Path = UI_DIR) -> 
     return ThreadingHTTPServer((HOST, port), partial(_Handler, inventory, ui.resolve()))
 
 
+class _NotFoundError(Exception):
+    """A path that leads to nothing."""
+
+
 class _Handler(BaseHTTPRequestHandler):
     def __init__(
         self,
@@ -79,7 +83,7 @@ class _Handler(BaseHTTPRequestHandler):
                     self._send_bytes(HTTPStatus.OK, content_type, file.read_bytes())
                 case body:
                     self._send(HTTPStatus.OK, body)
-        except (LookupError, UnknownBoardError) as exc:
+        except (_NotFoundError, UnknownBoardError) as exc:
             self._send(HTTPStatus.NOT_FOUND, {"error": str(exc)})
         except ValueError as exc:
             self._send(HTTPStatus.BAD_REQUEST, {"error": str(exc)})
@@ -111,15 +115,15 @@ class _Handler(BaseHTTPRequestHandler):
             case "GET", _:
                 return self._ui_file("/".join(path) or "index.html")
             case _:
-                raise LookupError("no such resource")
+                raise _NotFoundError("no such resource")
 
     def _ui_file(self, name: str) -> Path:
         file: Path = (self._ui / name).resolve()
         if file.is_relative_to(self._ui) and file.is_file():
             return file
         if name == "index.html":
-            raise LookupError("the web UI is not built: run 'npm ci && npm run build' in web/")
-        raise LookupError("no such resource")
+            raise _NotFoundError("the web UI is not built: run 'npm ci && npm run build' in web/")
+        raise _NotFoundError("no such resource")
 
     def _send(self, status: HTTPStatus, body: object) -> None:
         self._send_bytes(status, "application/json", json.dumps(body).encode())

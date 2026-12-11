@@ -13,10 +13,7 @@ export function App() {
   const { farm, error, reload } = useFarm();
   const [selected, setSelected] = useState<string | null>(null);
 
-  const select = (port: string) => {
-    setSelected(port === selected ? null : port);
-    document.getElementById(port)?.scrollIntoView({ block: "nearest" });
-  };
+  const toggle = (port: string) => setSelected(port === selected ? null : port);
 
   const used = farm?.ports.filter((status) => status.device !== null).length ?? 0;
 
@@ -39,7 +36,7 @@ export function App() {
         {farm && (
           <>
             <Section title="USB hub" detail={`${used} of ${farm.ports.length} ports in use`}>
-              <HubPanel ports={farm.ports} boards={farm.boards} selected={selected} onSelect={select} />
+              <HubPanel ports={farm.ports} boards={farm.boards} selected={selected} onSelect={toggle} />
             </Section>
             <Section title="Boards" detail="Tags stay with a board on its port">
               {farm.boards.length === 0 ? (

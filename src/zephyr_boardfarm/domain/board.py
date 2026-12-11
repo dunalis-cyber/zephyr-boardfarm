@@ -1,4 +1,4 @@
-"""Boards of the farm and the tags describing them."""
+"""Boards of the farm, with the names and tags given to them."""
 
 import re
 from dataclasses import dataclass
@@ -17,7 +17,7 @@ MODELS: Final["Mapping[str, str]"] = {"DIS_H573II": "stm32h573i_dk"}
 
 
 class UnknownBoardError(Exception):
-    """A serial number and port matching no board, plugged in or tagged."""
+    """A board that is neither plugged in nor tagged."""
 
 
 class BoardStoreError(Exception):
@@ -105,14 +105,14 @@ class Board:
 
     Attributes:
         id: Which board, and where.
+        name: Name given to the board, None by default. Belongs to the serial number: the same on every port.
+        model: Model of the board, see ``model_of``. None when it is not detected or cannot be told.
         product: Product name of the probe, None when the board is not detected on that port.
         tags: What is known about the board on that port, in alphabetical order.
-        model: Model of the board, see ``model_of``. None when it is not detected or cannot be told.
-        name: Name given to the board, None by default. Belongs to the serial number: the same on every port.
     """
 
     id: BoardId
+    name: str | None
+    model: str | None
     product: str | None
     tags: "Sequence[str]"
-    model: str | None = None
-    name: str | None = None

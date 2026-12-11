@@ -75,7 +75,7 @@ class BoardStore(Protocol):
 
 
 class BoardInventory(Protocol):
-    """Shows the boards of the farm and edits their tags.
+    """Shows the boards of the farm and edits their names and tags.
 
     Every method raises ``UsbError`` if the hub cannot be read and ``BoardStoreError`` if the names
     and tags cannot.

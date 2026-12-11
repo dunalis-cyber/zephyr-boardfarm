@@ -15,20 +15,20 @@ if TYPE_CHECKING:
 
 SCHEMA: Final[tuple[str, ...]] = (
     """
-CREATE TABLE IF NOT EXISTS board_tag (
-    serial TEXT NOT NULL,
-    hub TEXT NOT NULL,
-    port INTEGER NOT NULL,
-    tag TEXT NOT NULL,
-    PRIMARY KEY (serial, hub, port, tag)
-)
-""",
+    CREATE TABLE IF NOT EXISTS board_tag (
+        serial TEXT NOT NULL,
+        hub TEXT NOT NULL,
+        port INTEGER NOT NULL,
+        tag TEXT NOT NULL,
+        PRIMARY KEY (serial, hub, port, tag)
+    )
+    """,
     """
-CREATE TABLE IF NOT EXISTS board_name (
-    serial TEXT PRIMARY KEY,
-    name TEXT NOT NULL
-)
-""",
+    CREATE TABLE IF NOT EXISTS board_name (
+        serial TEXT PRIMARY KEY,
+        name TEXT NOT NULL
+    )
+    """,
 )
 
 

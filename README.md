@@ -48,11 +48,12 @@ know its board: use a tag.
 A board can be given a name. It belongs to the serial number of the debug probe, so it follows
 the board from port to port.
 
-Tags are plain labels such as `STSAFE-A120`. They describe what USB cannot tell about a board:
-its model, an extension module, a probe.
-They belong to a board at a given place: the serial number of its debug probe, and the hub
-and port it is plugged into. On another port, the same board has its own tags. The HTTP API
-shows and edits them:
+Tags are plain labels such as `STSAFE-A120`. They describe what USB cannot tell about a board,
+for example an extension module. They belong to a board at a given place: the serial number of
+its debug probe, and the hub and port it is plugged into. On another port, the same board has
+its own tags.
+
+The HTTP API shows the boards and edits their names and tags:
 
 ```sh
 boardfarm serve 3-6  # hub boards are plugged into; also: --port, --db
@@ -64,14 +65,14 @@ curl -X PUT localhost:8080/boards/<serial>/3-6.3/2/tags/STSAFE-A120
 curl -X DELETE localhost:8080/boards/<serial>/3-6.3/2/tags/STSAFE-A120
 ```
 
-The API has no authentication and only answers on the machine it runs on. Names and tags are kept in
-`~/.local/state/boardfarm/boards.db`.
+The API has no authentication and only answers on the machine it runs on. Names and tags are
+kept in `~/.local/state/boardfarm/boards.db`.
 
 ## Web UI
 
-`boardfarm serve` also shows the hub, its boards and their tags on <http://localhost:8080>,
-refreshed every two seconds. The UI is written in React and has to be built once, which
-needs Node.js 22:
+`boardfarm serve` also shows the hub and its boards on <http://localhost:8080>, refreshed every
+two seconds, and edits their names and tags. The UI is written in React and has to be built
+once, which needs Node.js 22.18 or later:
 
 ```sh
 cd web
@@ -89,7 +90,7 @@ Requires Python 3.12+ and [uv](https://docs.astral.sh/uv/).
 uv sync                  # create .venv and install the project with dev tools
 uv run boardfarm --version
 uv run ruff check        # lint
-uv run ruff format       # format
+uv run ruff format src tests  # format
 uv run mypy              # type check (strict)
 uv run pytest            # tests and doctests
 ```

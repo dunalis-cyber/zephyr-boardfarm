@@ -81,8 +81,8 @@ class SysfsUsbHub(UsbHub):
 
     def _volume(self, device: Path) -> str:
         """Return the label of the first labelled disk of a device, empty when there is none."""
-        for number in sorted(device.glob("*:*/host*/target*/*/block/*/dev")):
-            entry: Path = self._udev_data / f"b{_read(number.parent, number.name)}"
+        for disk in sorted(device.glob("*:*/host*/target*/*/block/*")):
+            entry: Path = self._udev_data / f"b{_read(disk, 'dev')}"
             try:
                 lines: list[str] = entry.read_text(errors="replace").splitlines()
             except OSError:

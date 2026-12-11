@@ -15,7 +15,13 @@ export function Tag({ text, onEdit, onRemove, disabled }: TagProps) {
   return (
     <span className={styles.tag}>
       {onEdit ? (
-        <button type="button" className={styles.text} aria-label={`Change tag ${text}`} disabled={disabled} onClick={onEdit}>
+        <button
+          type="button"
+          className={styles.text}
+          aria-label={`Change tag ${text}`}
+          disabled={disabled}
+          onClick={onEdit}
+        >
           {text}
         </button>
       ) : (

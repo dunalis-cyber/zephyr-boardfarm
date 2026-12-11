@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 
-import { errorMessage } from "../hooks/useAction.ts";
+import { errorMessage } from "../errors.ts";
 import { type Farm, loadFarm } from "./api.ts";
 
 const REFRESH_MS = 2000;

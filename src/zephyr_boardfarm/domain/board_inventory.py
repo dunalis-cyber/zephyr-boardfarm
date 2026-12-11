@@ -41,11 +41,17 @@ class BoardInventoryService(BoardInventory):
             device: UsbDevice | None = status.device
             if device is not None and device.serial:
                 board_id: BoardId = BoardId(device.serial, status.port)
-                model: str | None = model_of(device.volume)
-                board_tags: list[str] = tags.pop(board_id, [])
-                found.append(Board(board_id, device.product, board_tags, model, names.get(device.serial)))
-        for board_id, board_tags in tags.items():
-            found.append(Board(board_id, None, board_tags, name=names.get(board_id.serial)))
+                found.append(
+                    Board(
+                        id=board_id,
+                        name=names.get(device.serial),
+                        model=model_of(device.volume),
+                        product=device.product,
+                        tags=tags.pop(board_id, []),
+                    )
+                )
+        for board_id, board_tags in tags.items():  # those left are not detected
+            found.append(Board(id=board_id, name=names.get(board_id.serial), model=None, product=None, tags=board_tags))
         return found
 
     @override
@@ -58,11 +64,13 @@ class BoardInventoryService(BoardInventory):
     @override
     def add_tag(self, board_id: BoardId, tag: str) -> None:
         check_tag(tag)
-        self._store.add_tag(self.board(board_id).id, tag)
+        self.board(board_id)  # raises when unknown
+        self._store.add_tag(board_id, tag)
 
     @override
     def remove_tag(self, board_id: BoardId, tag: str) -> None:
-        self._store.remove_tag(self.board(board_id).id, tag)
+        self.board(board_id)  # raises when unknown
+        self._store.remove_tag(board_id, tag)
 
     @override
     def set_name(self, serial: str, name: str) -> None:
